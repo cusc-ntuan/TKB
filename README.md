@@ -30,3 +30,7 @@ Sheet đầu tiên cần các cột (thứ tự không bắt buộc):
 | Ghi chú | Ghi chú |
 
 Nhấn **Nhập Excel** trên website để thay toàn bộ dữ liệu trong SQLite.
+
+## Deploy Vercel
+
+Vercel chạy SQLite trong `/tmp` và tự khởi tạo dữ liệu từ `data/TKB.xlsx` khi tạo instance mới. File Excel mẫu được đóng gói cùng source, còn dữ liệu import qua giao diện không được lưu bền vững sau khi instance bị thay thế hoặc khởi động lại. Nếu cần lưu dữ liệu lâu dài trên Vercel, hãy chuyển sang dịch vụ database bên ngoài như Turso hoặc Vercel Postgres.

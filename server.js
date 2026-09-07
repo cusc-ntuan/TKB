@@ -1,5 +1,4 @@
 const path = require("path");
-const fs = require("fs");
 const express = require("express");
 const multer = require("multer");
 const { parseExcelBuffer } = require("./excel");
@@ -56,8 +55,10 @@ app.use((err, _req, res, _next) => {
   res.status(400).json({ error: err.message || "Lỗi xử lý yêu cầu." });
 });
 
-fs.mkdirSync(path.join(__dirname, "data"), { recursive: true });
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Thời khóa biểu: http://localhost:${PORT}`);
+  });
+}
 
-app.listen(PORT, () => {
-  console.log(`Thời khóa biểu: http://localhost:${PORT}`);
-});
+module.exports = app;

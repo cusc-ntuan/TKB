@@ -2,7 +2,8 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 
-const dataDir = path.join(__dirname, "data");
+const isVercel = Boolean(process.env.VERCEL);
+const dataDir = isVercel ? path.join("/tmp", "tkb-data") : path.join(__dirname, "data");
 fs.mkdirSync(dataDir, { recursive: true });
 
 const dbPath = path.join(dataDir, "timetable.db");
@@ -110,6 +111,14 @@ function filters() {
     buoi: distinct("buoi"),
     mon_hoc: distinct("mon_hoc"),
   };
+}
+
+if (isVercel && db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {
+  const seedPath = path.join(__dirname, "data", "TKB.xlsx");
+  if (fs.existsSync(seedPath)) {
+    const { parseExcelBuffer } = require("./excel");
+    replaceAll(parseExcelBuffer(fs.readFileSync(seedPath)));
+  }
 }
 
 module.exports = { db, replaceAll, listLessons, filters, stats, dbPath };
