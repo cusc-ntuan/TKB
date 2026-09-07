@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thời khóa biểu</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="bg"></div>
+  <header class="top">
+    <div class="brand">
+      <span class="mark">TKB</span>
+      <div>
+        <h1>Thời khóa biểu</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="upload">
+        <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden />
+        <span>Nhập Excel</span>
+      </label>
+      <button id="print" type="button">In</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+  <p class="flash" id="flash" hidden></p>
+
+  <section class="controls">
+    <div class="modes" id="modes">
+      <button type="button" data-mode="lop" class="active">Theo lớp</button>
+      <button type="button" data-mode="giao_vien">Theo giáo viên</button>
+      <button type="button" data-mode="phong_hoc">Theo phòng</button>
+      <button type="button" data-mode="ho_va_ten">Theo học sinh</button>
+    </div>
+    <div class="filters">
+      <label>
+        <span id="entity-label">Lớp</span>
+        <select id="entity"></select>
+      </label>
+      <label>
+        <span>Buổi</span>
+        <select id="buoi">
+          <option value="">Cả ngày</option>
+        </select>
+      </label>
+      <label class="search">
+        <span>Tìm kiếm</span>
+        <input id="q" type="search" placeholder="Môn, GV, phòng, ghi chú..." />
+      </label>
+    </div>
+  </section>
+
+  <main>
+    <div class="legend" id="legend"></div>
+    <div class="board" id="board">
+      <p class="empty">Chưa có dữ liệu. Hãy nhập file Excel.</p>
+    </div>
+  </main>
+
+  <footer>
+    Cột Excel: Họ và Tên · Lớp · Thứ · Buổi · Tiết · Môn Học · Phòng Học · giáo viên · Loại tiết · Ghi chú
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

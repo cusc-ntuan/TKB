@@ -1,0 +1,115 @@
+const fs = require("fs");
+const path = require("path");
+const Database = require("better-sqlite3");
+
+const dataDir = path.join(__dirname, "data");
+fs.mkdirSync(dataDir, { recursive: true });
+
+const dbPath = path.join(dataDir, "timetable.db");
+const db = new Database(dbPath);
+
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS lessons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ho_va_ten TEXT NOT NULL DEFAULT '',
+    lop TEXT NOT NULL DEFAULT '',
+    thu TEXT NOT NULL DEFAULT '',
+    buoi TEXT NOT NULL DEFAULT '',
+    tiet TEXT NOT NULL DEFAULT '',
+    mon_hoc TEXT NOT NULL DEFAULT '',
+    phong_hoc TEXT NOT NULL DEFAULT '',
+    giao_vien TEXT NOT NULL DEFAULT '',
+    loai_tiet TEXT NOT NULL DEFAULT '',
+    ghi_chu TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_lessons_lop ON lessons(lop);
+  CREATE INDEX IF NOT EXISTS idx_lessons_gv ON lessons(giao_vien);
+  CREATE INDEX IF NOT EXISTS idx_lessons_phong ON lessons(phong_hoc);
+  CREATE INDEX IF NOT EXISTS idx_lessons_ten ON lessons(ho_va_ten);
+  CREATE INDEX IF NOT EXISTS idx_lessons_thu ON lessons(thu);
+`);
+
+function replaceAll(rows) {
+  const insert = db.prepare(`
+    INSERT INTO lessons (
+      ho_va_ten, lop, thu, buoi, tiet, mon_hoc, phong_hoc, giao_vien, loai_tiet, ghi_chu
+    ) VALUES (
+      @ho_va_ten, @lop, @thu, @buoi, @tiet, @mon_hoc, @phong_hoc, @giao_vien, @loai_tiet, @ghi_chu
+    )
+  `);
+
+  const tx = db.transaction((items) => {
+    db.exec("DELETE FROM lessons");
+    for (const row of items) insert.run(row);
+  });
+
+  tx(rows);
+  return { imported: rows.length };
+}
+
+function listLessons(filters = {}) {
+  const where = [];
+  const params = {};
+
+  for (const key of ["lop", "giao_vien", "phong_hoc", "ho_va_ten", "thu", "buoi", "mon_hoc"]) {
+    if (filters[key]) {
+      where.push(`${key} = @${key}`);
+      params[key] = filters[key];
+    }
+  }
+
+  if (filters.q) {
+    where.push(`(
+      ho_va_ten LIKE @q OR lop LIKE @q OR mon_hoc LIKE @q OR
+      phong_hoc LIKE @q OR giao_vien LIKE @q OR ghi_chu LIKE @q
+    )`);
+    params.q = `%${filters.q}%`;
+  }
+
+  const sql = `
+    SELECT * FROM lessons
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY lop, thu, buoi, CAST(tiet AS INTEGER), tiet, ho_va_ten
+  `;
+  return db.prepare(sql).all(params);
+}
+
+function distinct(column) {
+  return db
+    .prepare(
+      `SELECT DISTINCT ${column} AS value FROM lessons
+       WHERE TRIM(${column}) != ''
+       ORDER BY value COLLATE NOCASE`
+    )
+    .all()
+    .map((r) => r.value);
+}
+
+function stats() {
+  const row = db.prepare("SELECT COUNT(*) AS total FROM lessons").get();
+  return {
+    total: row.total,
+    lop: distinct("lop").length,
+    giao_vien: distinct("giao_vien").length,
+    phong_hoc: distinct("phong_hoc").length,
+    ho_va_ten: distinct("ho_va_ten").length,
+  };
+}
+
+function filters() {
+  return {
+    lop: distinct("lop"),
+    giao_vien: distinct("giao_vien"),
+    phong_hoc: distinct("phong_hoc"),
+    ho_va_ten: distinct("ho_va_ten"),
+    thu: distinct("thu"),
+    buoi: distinct("buoi"),
+    mon_hoc: distinct("mon_hoc"),
+  };
+}
+
+module.exports = { db, replaceAll, listLessons, filters, stats, dbPath };
