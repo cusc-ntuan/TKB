@@ -8,6 +8,10 @@ fs.mkdirSync(dataDir, { recursive: true });
 
 const dbPath = path.join(dataDir, "timetable.db");
 const db = new Database(dbPath);
+const MAX_LESSONS_CACHE_ENTRIES = 100;
+const lessonsCache = new Map();
+let filtersCache;
+let statsCache;
 
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
@@ -34,6 +38,19 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_lessons_thu ON lessons(thu);
 `);
 
+function clearCache() {
+  lessonsCache.clear();
+  filtersCache = undefined;
+  statsCache = undefined;
+}
+
+function setLessonsCache(key, value) {
+  if (lessonsCache.size >= MAX_LESSONS_CACHE_ENTRIES) {
+    lessonsCache.delete(lessonsCache.keys().next().value);
+  }
+  lessonsCache.set(key, value);
+}
+
 function replaceAll(rows) {
   const insert = db.prepare(`
     INSERT INTO lessons (
@@ -49,10 +66,23 @@ function replaceAll(rows) {
   });
 
   tx(rows);
+  clearCache();
   return { imported: rows.length };
 }
 
 function listLessons(filters = {}) {
+  const cacheKey = JSON.stringify({
+    lop: filters.lop || "",
+    giao_vien: filters.giao_vien || "",
+    phong_hoc: filters.phong_hoc || "",
+    ho_va_ten: filters.ho_va_ten || "",
+    thu: filters.thu || "",
+    buoi: filters.buoi || "",
+    mon_hoc: filters.mon_hoc || "",
+    q: filters.q || "",
+  });
+  if (lessonsCache.has(cacheKey)) return lessonsCache.get(cacheKey);
+
   const where = [];
   const params = {};
 
@@ -81,7 +111,9 @@ function listLessons(filters = {}) {
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
     ORDER BY lop, thu, buoi, CAST(tiet AS INTEGER), tiet, ho_va_ten
   `;
-  return db.prepare(sql).all(params);
+  const lessons = db.prepare(sql).all(params);
+  setLessonsCache(cacheKey, lessons);
+  return lessons;
 }
 
 function distinct(column) {
@@ -96,18 +128,21 @@ function distinct(column) {
 }
 
 function stats() {
+  if (statsCache) return statsCache;
   const row = db.prepare("SELECT COUNT(*) AS total FROM lessons").get();
-  return {
+  statsCache = {
     total: row.total,
     lop: distinct("lop").length,
     giao_vien: distinct("giao_vien").length,
     phong_hoc: distinct("phong_hoc").length,
     ho_va_ten: distinct("ho_va_ten").length,
   };
+  return statsCache;
 }
 
 function filters() {
-  return {
+  if (filtersCache) return filtersCache;
+  filtersCache = {
     lop: distinct("lop"),
     giao_vien: distinct("giao_vien"),
     phong_hoc: distinct("phong_hoc"),
@@ -116,6 +151,7 @@ function filters() {
     buoi: distinct("buoi"),
     mon_hoc: distinct("mon_hoc"),
   };
+  return filtersCache;
 }
 
 if (isVercel && db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {

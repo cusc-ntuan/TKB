@@ -188,9 +188,14 @@ function updateEntitySelect() {
 async function loadLessons() {
   saveFilters();
   const params = new URLSearchParams();
-  const entity = $("entity").value;
+  const entity = $("entity").value.trim();
   const buoi = $("buoi").value;
   const q = $("q").value.trim();
+  if (state.mode === "ho_va_ten" && !entity) {
+    state.lessons = [];
+    renderBoard("Vui lòng nhập tên học sinh để xem thời khóa biểu.");
+    return;
+  }
   if (entity) params.set(state.mode, entity);
   if (buoi) params.set("buoi", buoi);
   if (q) params.set("q", q);
@@ -210,12 +215,12 @@ function uniqueSorted(values, rankFn) {
   });
 }
 
-function renderBoard() {
+function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. Hãy nhập Excel hoặc đổi bộ lọc.") {
   const board = $("board");
   const lessons = state.lessons;
   if (!lessons.length) {
     $("legend").innerHTML = "";
-    board.innerHTML = `<p class="empty">Không có tiết phù hợp bộ lọc. Hãy nhập Excel hoặc đổi bộ lọc.</p>`;
+    board.innerHTML = `<p class="empty">${escapeHtml(emptyMessage)}</p>`;
     return;
   }
 
