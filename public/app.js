@@ -11,8 +11,17 @@ const PALETTE = [
   "#0f766e", "#b45309", "#0369a1", "#4d7c0f", "#9f1239",
 ];
 
+const FILTER_STORAGE_KEY = "tkb-filters";
+const savedFilters = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "{}");
+  } catch (_err) {
+    return {};
+  }
+})();
+
 const state = {
-  mode: "lop",
+  mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "ho_va_ten",
   filters: null,
   lessons: [],
 };
@@ -30,6 +39,36 @@ function dayRank(value) {
 function periodRank(value) {
   const n = parseInt(String(value).replace(/[^\d]/g, ""), 10);
   return Number.isNaN(n) ? 99 : n;
+}
+
+function periodLabel(value) {
+  return String(value).replace(/^tiết\s*/i, "").trim();
+}
+
+const SESSION_TIMES = {
+  Sáng: {
+    note: "Tập trung 06:50 - 07:00 · Ra chơi 08:35 - 09:05",
+    periods: {
+      1: "07:00 - 07:45",
+      2: "07:50 - 08:35",
+      3: "09:05 - 09:50",
+      4: "09:55 - 10:40",
+      5: "10:45 - 11:30",
+    },
+  },
+  Chiều: {
+    note: "Bắt đầu từ tiết 2 · Giải lao 15:15 - 15:25",
+    periods: {
+      2: "13:40 - 14:25",
+      3: "14:30 - 15:15",
+      4: "15:25 - 16:10",
+      5: "16:15 - 17:00",
+    },
+  },
+};
+
+function periodTime(session, value) {
+  return SESSION_TIMES[session]?.periods[periodRank(value)] || "";
 }
 
 function colorFor(name) {
@@ -62,6 +101,24 @@ function fillSelect(el, values, placeholder) {
   if (values.includes(current)) el.value = current;
 }
 
+function saveFilters() {
+  const entityByMode = savedFilters.entityByMode || {};
+  entityByMode[state.mode] = $("entity").value;
+  savedFilters.mode = state.mode;
+  savedFilters.entityByMode = entityByMode;
+  savedFilters.buoi = $("buoi").value;
+  savedFilters.q = $("q").value;
+  try {
+    localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
+  } catch (_err) {}
+}
+
+function syncModeButtons() {
+  for (const button of $("modes").querySelectorAll("button")) {
+    button.classList.toggle("active", button.dataset.mode === state.mode);
+  }
+}
+
 async function fetchJSON(url, options) {
   const res = await fetch(url, options);
   const data = await res.json();
@@ -92,15 +149,44 @@ async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
   fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
   updateEntitySelect();
+  const savedEntity = savedFilters.entityByMode?.[state.mode] || "";
+  const entityValues = state.filters[state.mode] || [];
+  if ($("entity").tagName === "INPUT" || entityValues.includes(savedEntity)) {
+    $("entity").value = savedEntity;
+  }
+  if (state.filters.buoi.includes(savedFilters.buoi)) $("buoi").value = savedFilters.buoi;
+  $("q").value = savedFilters.q || "";
+  syncModeButtons();
 }
 
 function updateEntitySelect() {
   $("entity-label").textContent = MODE_LABEL[state.mode];
+  const control = $("entity-control");
+  const current = savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
+  if (state.mode === "ho_va_ten" && $("entity").tagName !== "INPUT") {
+    control.innerHTML = `<input id="entity" type="search" list="student-names" placeholder="Gõ tên học sinh..." autocomplete="on" />
+      <datalist id="student-names"></datalist>`;
+    $("entity").value = current;
+  } else if (state.mode !== "ho_va_ten" && $("entity").tagName !== "SELECT") {
+    control.innerHTML = `<select id="entity"></select>`;
+  }
+
   const values = state.filters?.[state.mode] || [];
-  fillSelect($("entity"), values, `Tất cả ${MODE_LABEL[state.mode].toLowerCase()}`);
+  if ($("entity").tagName === "INPUT") {
+    const datalist = $("student-names");
+    datalist.replaceChildren();
+    for (const value of values) {
+      const option = document.createElement("option");
+      option.value = value;
+      datalist.append(option);
+    }
+  } else {
+    fillSelect($("entity"), values, `Tất cả ${MODE_LABEL[state.mode].toLowerCase()}`);
+  }
 }
 
 async function loadLessons() {
+  saveFilters();
   const params = new URLSearchParams();
   const entity = $("entity").value;
   const buoi = $("buoi").value;
@@ -134,17 +220,15 @@ function renderBoard() {
   }
 
   const days = uniqueSorted(lessons.map((l) => l.thu), dayRank);
-  const slots = uniqueSorted(
-    lessons.map((l) => `${l.buoi || "—"} · Tiết ${l.tiet}`),
-    (label) => {
-      const [buoi, tiet] = label.split(" · Tiết ");
-      return (buoi === "Chiều" ? 50 : 0) + periodRank(tiet);
-    }
-  );
+  const sessions = uniqueSorted(lessons.map((l) => l.buoi || "—"), (value) => {
+    if (value === "Sáng") return 0;
+    if (value === "Chiều") return 1;
+    return 99;
+  });
 
   const map = new Map();
   for (const lesson of lessons) {
-    const key = `${lesson.thu}|||${lesson.buoi || "—"} · Tiết ${lesson.tiet}`;
+    const key = `${lesson.thu}|||${lesson.buoi || "—"}|||${lesson.tiet}`;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(lesson);
   }
@@ -154,27 +238,42 @@ function renderBoard() {
     .map((s) => `<span class="chip" style="border-color:${colorFor(s)};color:${colorFor(s)}">${escapeHtml(s)}</span>`)
     .join("");
 
-  const thead = `<tr><th>Buổi / Tiết</th>${days.map((d) => `<th>${escapeHtml(d)}</th>`).join("")}</tr>`;
-  const body = slots
-    .map((slot) => {
-      const cells = days
-        .map((day) => {
-          const items = map.get(`${day}|||${slot}`) || [];
-          const seen = new Set();
-          const unique = items.filter((item) => {
-            const k = [item.mon_hoc, item.giao_vien, item.phong_hoc, item.lop, item.loai_tiet].join("|");
-            if (seen.has(k)) return false;
-            seen.add(k);
-            return true;
-          });
-          return `<td>${unique.map(card).join("")}</td>`;
+  board.innerHTML = sessions
+    .map((session) => {
+      const slots = uniqueSorted(
+        lessons.filter((lesson) => (lesson.buoi || "—") === session).map((lesson) => lesson.tiet),
+        periodRank
+      );
+      const thead = `<tr><th>Tiết</th>${days.map((d) => `<th>${escapeHtml(d)}</th>`).join("")}</tr>`;
+      const body = slots
+        .map((slot) => {
+          const cells = days
+            .map((day) => {
+              const items = map.get(`${day}|||${session}|||${slot}`) || [];
+              const seen = new Set();
+              const unique = items.filter((item) => {
+                const k = [item.mon_hoc, item.giao_vien, item.phong_hoc, item.lop, item.loai_tiet].join("|");
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+              return `<td>${unique.map(card).join("")}</td>`;
+            })
+            .join("");
+          const time = periodTime(session, slot);
+          const period = `Tiết ${escapeHtml(periodLabel(slot))}`;
+          return `<tr><td><strong>${period}</strong>${time ? `<small>${escapeHtml(time)}</small>` : ""}</td>${cells}</tr>`;
         })
         .join("");
-      return `<tr><td>${escapeHtml(slot)}</td>${cells}</tr>`;
+
+      const sessionInfo = SESSION_TIMES[session];
+      const title = session === "—" ? "Chưa xác định" : `Buổi ${session}`;
+      return `<section class="session-board">
+        <div class="session-title"><span></span><div><h2>${escapeHtml(title)}</h2>${sessionInfo?.note ? `<p>${escapeHtml(sessionInfo.note)}</p>` : ""}</div></div>
+        <table class="grid"><thead>${thead}</thead><tbody>${body}</tbody></table>
+      </section>`;
     })
     .join("");
-
-  board.innerHTML = `<table class="grid"><thead>${thead}</thead><tbody>${body}</tbody></table>`;
 }
 
 function card(lesson) {
@@ -198,13 +297,20 @@ function card(lesson) {
 $("modes").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
+  saveFilters();
   state.mode = btn.dataset.mode;
-  for (const b of $("modes").querySelectorAll("button")) b.classList.toggle("active", b === btn);
+  syncModeButtons();
   updateEntitySelect();
   loadLessons();
 });
 
-["entity", "buoi"].forEach((id) => $(id).addEventListener("change", loadLessons));
+$("entity-control").addEventListener("change", loadLessons);
+$("entity-control").addEventListener("input", (e) => {
+  if (e.target.id !== "entity") return;
+  clearTimeout(e.target._t);
+  e.target._t = setTimeout(loadLessons, 220);
+});
+$("buoi").addEventListener("change", loadLessons);
 $("q").addEventListener("input", () => {
   clearTimeout($("q")._t);
   $("q")._t = setTimeout(loadLessons, 220);

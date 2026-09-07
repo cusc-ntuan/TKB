@@ -32,15 +32,17 @@
 
   <section class="controls">
     <div class="modes" id="modes">
-      <button type="button" data-mode="lop" class="active">Theo lớp</button>
+      <button type="button" data-mode="lop">Theo lớp</button>
       <button type="button" data-mode="giao_vien">Theo giáo viên</button>
       <button type="button" data-mode="phong_hoc">Theo phòng</button>
-      <button type="button" data-mode="ho_va_ten">Theo học sinh</button>
+      <button type="button" data-mode="ho_va_ten" class="active">Theo học sinh</button>
     </div>
     <div class="filters">
       <label>
-        <span id="entity-label">Lớp</span>
-        <select id="entity"></select>
+        <span id="entity-label">Học sinh</span>
+        <div id="entity-control">
+          <select id="entity"></select>
+        </div>
       </label>
       <label>
         <span>Buổi</span>
@@ -63,7 +65,7 @@
   </main>
 
   <footer>
-    Cột Excel: Họ và Tên · Lớp · Thứ · Buổi · Tiết · Môn Học · Phòng Học · giáo viên · Loại tiết · Ghi chú
+    Thời khóa biểu được tạo cho Nguyễn Nam Lớp Chuyên Tin Khoá 37.
   </footer>
   <script src="/app.js"></script>
 </body>

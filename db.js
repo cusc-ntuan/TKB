@@ -58,8 +58,13 @@ function listLessons(filters = {}) {
 
   for (const key of ["lop", "giao_vien", "phong_hoc", "ho_va_ten", "thu", "buoi", "mon_hoc"]) {
     if (filters[key]) {
-      where.push(`${key} = @${key}`);
-      params[key] = filters[key];
+      if (key === "ho_va_ten") {
+        where.push(`${key} LIKE @${key}`);
+        params[key] = `%${filters[key]}%`;
+      } else {
+        where.push(`${key} = @${key}`);
+        params[key] = filters[key];
+      }
     }
   }
 
