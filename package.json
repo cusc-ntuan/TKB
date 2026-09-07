@@ -1,12 +1,12 @@
 {
   "name": "thoi-khoa-bieu",
   "version": "1.0.0",
-  "description": "Website hiển thị thời khóa biểu từ SQLite (import Excel)",
+  "description": "Website hiển thị thời khóa biểu (import Excel)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed": "node scripts/seed.js"
+    "test": "node --test"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",

@@ -1,20 +1,38 @@
 # Thời khóa biểu
 
-Website xem thời khóa biểu. Dữ liệu lưu SQLite, nhập từ file Excel.
+Website xem thời khóa biểu, hỗ trợ nhập dữ liệu từ Excel hoặc CSV.
 
 ## Chạy
 
 ```bash
 npm install
-npm run seed
 npm start
 ```
 
-Mở http://localhost:3000
+Dữ liệu mẫu được đọc từ `data/TKB.xlsx` khi khởi tạo database.
+
+Mở http://localhost:3001. Có thể đổi cổng bằng biến môi trường:
+
+```bash
+PORT=4000 npm start
+```
+
+Trong lúc phát triển, dùng `npm run dev` để tự khởi động lại server khi có thay đổi.
+
+Chạy kiểm thử bằng `npm test`.
+
+## Sử dụng
+
+- Chọn chế độ xem theo lớp, giáo viên, phòng học hoặc học sinh.
+- Ở chế độ **Theo học sinh**, nhập tên học sinh để tải thời khóa biểu. Trang không tải toàn bộ dữ liệu khi chưa nhập tên.
+- Có thể lọc thêm theo buổi hoặc tìm kiếm theo môn học, giáo viên, phòng và ghi chú.
+- Nhấn **Nhập Excel** để thay toàn bộ dữ liệu hiện có trong SQLite.
+
+Các truy vấn đọc lặp lại được cache trong bộ nhớ server để giảm tải SQLite. Cache được giới hạn tối đa 100 bộ lọc thời khóa biểu và tự xóa sau mỗi lần nhập dữ liệu.
 
 ## File Excel
 
-Sheet đầu tiên cần các cột (thứ tự không bắt buộc):
+Một sheet có các cột thời khóa biểu cần thiết (thứ tự không bắt buộc). Ứng dụng sẽ chọn sheet đầu tiên có cột `Họ và Tên` hoặc `Lớp`:
 
 | Cột | Ý nghĩa |
 | --- | --- |
@@ -30,6 +48,21 @@ Sheet đầu tiên cần các cột (thứ tự không bắt buộc):
 | Ghi chú | Ghi chú |
 
 Nhấn **Nhập Excel** trên website để thay toàn bộ dữ liệu trong SQLite.
+
+## API
+
+| Phương thức | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| GET | `/api/stats` | Thống kê số tiết, lớp, giáo viên và phòng |
+| GET | `/api/filters` | Danh sách giá trị dùng cho bộ lọc |
+| GET | `/api/lessons` | Lấy thời khóa biểu theo query filter |
+| POST | `/api/import` | Nhập file Excel/CSV với field `file` |
+
+Ví dụ:
+
+```text
+/api/lessons?ho_va_ten=Nguyen%20Van%20A&buoi=Sáng
+```
 
 ## Deploy Vercel
 

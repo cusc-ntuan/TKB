@@ -203,10 +203,6 @@ async function loadLessons() {
   renderBoard();
 }
 
-function groupKey(lesson) {
-  return `${lesson.thu}|||${lesson.buoi}|||${lesson.tiet}`;
-}
-
 function uniqueSorted(values, rankFn) {
   return [...new Set(values)].sort((a, b) => {
     const ra = rankFn(a);

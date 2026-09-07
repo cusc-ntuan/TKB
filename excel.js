@@ -46,22 +46,32 @@ function cell(row, header) {
 
 function parseExcelBuffer(buffer) {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
-  const sheetName = workbook.SheetNames[1];
-  if (!sheetName) throw new Error("File Excel không có sheet nào.");
+  let rows;
+  let mapping;
+  for (const sheetName of workbook.SheetNames) {
+    const candidateRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+    if (!candidateRows.length) continue;
+    const candidateMapping = mapHeaders(Object.keys(candidateRows[0]));
+    if (candidateMapping.ho_va_ten || candidateMapping.lop) {
+      rows = candidateRows;
+      mapping = candidateMapping;
+      break;
+    }
+  }
 
-  console.log(sheetName);
-  const sheet = workbook.Sheets[sheetName];
-  const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-  
-  const mapping = mapHeaders(Object.keys(rows[1]));
+  if (!rows) {
+    if (!workbook.SheetNames.length) throw new Error("File Excel không có sheet nào.");
+    throw new Error("Không tìm thấy cột Họ và Tên hoặc Lớp trong file Excel.");
+  }
+
   let name = "";
   for (const row of rows) {
-    if (cell(row, mapping.ho_va_ten) != "") {
+    if (cell(row, mapping.ho_va_ten) !== "") {
       name = cell(row, mapping.ho_va_ten).trim();
     }
-    row[mapping.ho_va_ten] = name;
+    if (mapping.ho_va_ten) row[mapping.ho_va_ten] = name;
   }
-  
+
   return rows.map((row) => ({
     ho_va_ten: cell(row, mapping.ho_va_ten),
     lop: cell(row, mapping.lop),

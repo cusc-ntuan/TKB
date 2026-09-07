@@ -154,12 +154,17 @@ function filters() {
   return filtersCache;
 }
 
-if (isVercel && db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {
-  const seedPath = path.join(__dirname, "data", "TKB.xlsx");
-  if (fs.existsSync(seedPath)) {
-    const { parseExcelBuffer } = require("./excel");
-    replaceAll(parseExcelBuffer(fs.readFileSync(seedPath)));
-  }
+function loadBundledData() {
+  const workbookPath = path.join(__dirname, "data", "TKB.xlsx");
+  if (!fs.existsSync(workbookPath)) return false;
+
+  const { parseExcelBuffer } = require("./excel");
+  replaceAll(parseExcelBuffer(fs.readFileSync(workbookPath)));
+  return true;
+}
+
+if (db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {
+  loadBundledData();
 }
 
 module.exports = { db, replaceAll, listLessons, filters, stats, dbPath };
