@@ -3,6 +3,7 @@ const express = require("express");
 const multer = require("multer");
 const { parseExcelBuffer } = require("./excel");
 const { replaceAll, listLessons, filters, stats } = require("./db");
+const { heartbeat } = require("./presence");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -32,6 +33,14 @@ app.get("/api/filters", (_req, res) => {
 
 app.get("/api/lessons", (req, res) => {
   res.json(listLessons(req.query));
+});
+
+app.post("/api/presence", (req, res) => {
+  try {
+    res.json({ online: heartbeat(req.body?.clientId) });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 app.post("/api/import", upload.single("file"), (req, res) => {

@@ -12,6 +12,8 @@ const PALETTE = [
 ];
 
 const FILTER_STORAGE_KEY = "tkb-filters";
+const PRESENCE_STORAGE_KEY = "tkb-client-id";
+const PRESENCE_INTERVAL_MS = 30 * 1000;
 const savedFilters = (() => {
   try {
     return JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "{}");
@@ -88,17 +90,19 @@ function escapeHtml(value) {
 function fillSelect(el, values, placeholder) {
   const current = el.value;
   el.innerHTML = "";
-  const first = document.createElement("option");
-  first.value = "";
-  first.textContent = placeholder;
-  el.append(first);
+  if (placeholder) {
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = placeholder;
+    el.append(first);
+  }
   for (const value of values) {
     const opt = document.createElement("option");
     opt.value = value;
     opt.textContent = value;
     el.append(opt);
   }
-  if (values.includes(current)) el.value = current;
+  el.value = values.includes(current) ? current : "";
 }
 
 function saveFilters() {
@@ -145,6 +149,26 @@ async function loadStats() {
     .join("");
 }
 
+function clientId() {
+  let id = sessionStorage.getItem(PRESENCE_STORAGE_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    sessionStorage.setItem(PRESENCE_STORAGE_KEY, id);
+  }
+  return id;
+}
+
+async function updatePresence() {
+  try {
+    const result = await fetchJSON("/api/presence", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clientId: clientId() }),
+    });
+    $("online-count").textContent = result.online;
+  } catch (_err) {}
+}
+
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
   fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
@@ -181,7 +205,7 @@ function updateEntitySelect() {
       datalist.append(option);
     }
   } else {
-    fillSelect($("entity"), values, `Tất cả ${MODE_LABEL[state.mode].toLowerCase()}`);
+    fillSelect($("entity"), values, `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()}`);
   }
 }
 
@@ -191,9 +215,12 @@ async function loadLessons() {
   const entity = $("entity").value.trim();
   const buoi = $("buoi").value;
   const q = $("q").value.trim();
-  if (state.mode === "ho_va_ten" && !entity) {
+  if (!entity) {
     state.lessons = [];
-    renderBoard("Vui lòng nhập tên học sinh để xem thời khóa biểu.");
+    const prompt = state.mode === "ho_va_ten"
+      ? "Vui lòng nhập tên học sinh để xem thời khóa biểu."
+      : `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} để xem thời khóa biểu.`;
+    renderBoard(prompt);
     return;
   }
   if (entity) params.set(state.mode, entity);
@@ -338,6 +365,8 @@ $("print").addEventListener("click", () => window.print());
 
 (async function init() {
   try {
+    await updatePresence();
+    setInterval(updatePresence, PRESENCE_INTERVAL_MS);
     await loadStats();
     await loadFilters();
     await loadLessons();

@@ -30,6 +30,8 @@ Chạy kiểm thử bằng `npm test`.
 
 Các truy vấn đọc lặp lại được cache trong bộ nhớ server để giảm tải SQLite. Cache được giới hạn tối đa 100 bộ lọc thời khóa biểu và tự xóa sau mỗi lần nhập dữ liệu.
 
+Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi 30 giây. Phiên không gửi heartbeat trong 90 giây sẽ được loại khỏi bộ đếm. Trên Vercel, bộ đếm được tính riêng theo từng serverless instance.
+
 ## File Excel
 
 Một sheet có các cột thời khóa biểu cần thiết (thứ tự không bắt buộc). Ứng dụng sẽ chọn sheet đầu tiên có cột `Họ và Tên` hoặc `Lớp`:
@@ -57,6 +59,7 @@ Nhấn **Nhập Excel** trên website để thay toàn bộ dữ liệu trong SQ
 | GET | `/api/filters` | Danh sách giá trị dùng cho bộ lọc |
 | GET | `/api/lessons` | Lấy thời khóa biểu theo query filter |
 | POST | `/api/import` | Nhập file Excel/CSV với field `file` |
+| POST | `/api/presence` | Cập nhật heartbeat và nhận số phiên trực tuyến |
 
 Ví dụ:
 
