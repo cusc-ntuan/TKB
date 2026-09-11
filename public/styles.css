@@ -266,7 +266,10 @@ footer {
 }
 
 @media print {
-  .top-actions, .controls, .stats, footer, .bg { display: none !important; }
+  .top, .top-actions, .controls, .stats, footer, .bg, .legend { display: none !important; }
+  .session-title > div > p { display: none !important; }
+  .lesson > p:last-of-type { display: none !important; }
   body { background: #fff; }
-  .board { box-shadow: none; border: 0; }
+  main { width: 100%; margin: 0; padding: 0; }
+  .board { box-shadow: none; border: 0; width: 100%; margin: 0; padding: 0; }
 }
