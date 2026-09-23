@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cài đặt · Thời khóa biểu</title>
+  <meta name="theme-color" content="#172a3a" />
+  <meta name="description" content="Cài đặt bộ lọc và thông báo thời khóa biểu." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="bg"></div>
+  <header class="top">
+    <div class="brand">
+      <span class="mark">TKB</span>
+      <div>
+        <h1>Cài đặt</h1>
+      </div>
+    </div>
+    <a class="back-link" href="/">Về thời khóa biểu</a>
+  </header>
+
+  <main class="settings-page">
+    <section class="settings-panel" aria-labelledby="filters-title">
+      <div class="settings-heading">
+        <div>
+          <span class="eyebrow">Hiển thị mặc định</span>
+          <h2 id="filters-title">Bộ lọc khi mở trang</h2>
+          <p class="settings-description">Các giá trị này sẽ được áp dụng tự động cho trang thời khóa biểu.</p>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <label>
+          <span>Chế độ xem</span>
+          <select id="default-mode">
+            <option value="lop">Theo lớp</option>
+            <option value="giao_vien">Theo giáo viên</option>
+            <option value="phong_hoc">Theo phòng</option>
+            <option value="ho_va_ten">Theo học sinh</option>
+          </select>
+        </label>
+        <label>
+          <span id="default-entity-label">Học sinh</span>
+          <div id="default-entity-control"></div>
+        </label>
+        <label>
+          <span>Buổi mặc định</span>
+          <select id="default-buoi">
+            <option value="">Cả ngày</option>
+          </select>
+        </label>
+        <label>
+          <span>Từ khóa mặc định</span>
+          <input id="default-q" type="search" placeholder="Môn, GV, phòng, ghi chú..." />
+        </label>
+      </div>
+    </section>
+
+    <section class="settings-panel" aria-labelledby="notifications-title">
+      <div class="settings-heading">
+        <div>
+          <span class="eyebrow">Nhắc lịch</span>
+          <h2 id="notifications-title">Thông báo thời khóa biểu</h2>
+          <p class="settings-description">Chọn giờ nhận lịch ngày mai và các tiết buổi chiều hôm nay.</p>
+        </div>
+        <button id="enable-notifications" class="notification-action" type="button">Cho phép thông báo</button>
+      </div>
+      <div class="notification-options">
+        <label class="notification-option">
+          <span class="toggle-line">
+            <input id="notify-tomorrow" type="checkbox" />
+            <strong>Lịch ngày mai</strong>
+          </span>
+          <input id="notify-tomorrow-time" type="time" value="20:00" aria-label="Giờ thông báo lịch ngày mai" />
+        </label>
+        <label class="notification-option">
+          <span class="toggle-line">
+            <input id="notify-afternoon" type="checkbox" />
+            <strong>Buổi chiều hôm nay</strong>
+          </span>
+          <input id="notify-afternoon-time" type="time" value="11:00" aria-label="Giờ thông báo buổi chiều hôm nay" />
+        </label>
+      </div>
+      <p class="notification-status" id="notification-status" role="status">Ứng dụng cần được mở để gửi thông báo đúng giờ.</p>
+    </section>
+
+    <div class="settings-actions">
+      <button id="reset-settings" class="reset-button" type="button">Khôi phục mặc định</button>
+      <button id="save-settings" class="save-button" type="button">Lưu cài đặt</button>
+    </div>
+    <p class="saved-message" id="saved-message" role="status" hidden>Đã lưu cài đặt.</p>
+  </main>
+
+  <script src="/settings.js"></script>
+</body>
+</html>

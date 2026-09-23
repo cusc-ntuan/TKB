@@ -12,6 +12,7 @@ const PALETTE = [
 ];
 
 const FILTER_STORAGE_KEY = "tkb-filters";
+const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
 const PRESENCE_INTERVAL_MS = 30 * 1000;
 const savedFilters = (() => {
@@ -26,12 +27,19 @@ const state = {
   mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "ho_va_ten",
   filters: null,
   lessons: [],
+  notificationTimers: {},
 };
 
 const $ = (id) => document.getElementById(id);
 
 const uploadPage = window.location.pathname === "/upload";
 $("file").closest(".upload").hidden = !uploadPage;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
 
 function dayRank(value) {
   const i = DAY_ORDER.findIndex((d) => d.toLowerCase() === String(value).toLowerCase());
@@ -135,6 +143,70 @@ function showFlash(message, isError = false) {
   el.hidden = !message;
   el.textContent = message;
   el.classList.toggle("error", isError);
+}
+
+function notificationSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(NOTIFICATION_STORAGE_KEY) || "{}");
+  } catch (_err) {
+    return {};
+  }
+}
+
+function dayNameForDate(date) {
+  const names = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+  const preferred = names[date.getDay()];
+  if (state.filters?.thu?.includes(preferred)) return preferred;
+  if (preferred === "Chủ nhật" && state.filters?.thu?.includes("CN")) return "CN";
+  return preferred;
+}
+
+function nextOccurrence(time, dayOffset) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const target = new Date();
+  target.setHours(hours, minutes, 0, 0);
+  target.setDate(target.getDate() + dayOffset);
+  if (dayOffset === 0 && target <= new Date()) target.setDate(target.getDate() + 1);
+  return target;
+}
+
+function scheduleNotification(kind, time, dayOffset) {
+  clearTimeout(state.notificationTimers[kind]);
+  const target = nextOccurrence(time || (kind === "tomorrow" ? "20:00" : "11:00"), dayOffset);
+  const delay = target.getTime() - Date.now();
+  state.notificationTimers[kind] = setTimeout(() => {
+    sendScheduleNotification(kind)
+      .catch(() => {})
+      .finally(() => scheduleNotification(kind, time, dayOffset));
+  }, Math.min(delay, 2147483647));
+}
+
+function scheduleNotifications() {
+  clearTimeout(state.notificationTimers.tomorrow);
+  clearTimeout(state.notificationTimers.afternoon);
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const settings = notificationSettings();
+  if (settings.tomorrow) scheduleNotification("tomorrow", settings.tomorrowTime, 1);
+  if (settings.afternoon) scheduleNotification("afternoon", settings.afternoonTime, 0);
+}
+
+async function sendScheduleNotification(kind) {
+  const entity = savedFilters.entityByMode?.[state.mode]?.trim();
+  if (!entity || !state.filters) return;
+  const date = new Date();
+  if (kind === "tomorrow") date.setDate(date.getDate() + 1);
+  const params = new URLSearchParams({ [state.mode]: entity, thu: dayNameForDate(date) });
+  if (kind === "afternoon") params.set("buoi", "Chiều");
+  const lessons = await fetchJSON(`/api/lessons?${params}`);
+  const title = kind === "tomorrow" ? "Lịch học ngày mai" : "Lịch học buổi chiều hôm nay";
+  const subjects = [...new Set(lessons.map((lesson) => lesson.mon_hoc))].slice(0, 4);
+  const body = lessons.length ? `${lessons.length} tiết: ${subjects.join(", ")}` : "Không có tiết học.";
+  const registration = await navigator.serviceWorker?.ready;
+  if (registration) {
+    registration.showNotification(title, { body, icon: "/icons/icon-192.svg", tag: `tkb-${kind}` });
+  } else {
+    new Notification(title, { body, tag: `tkb-${kind}` });
+  }
 }
 
 async function loadStats() {
@@ -370,6 +442,7 @@ $("print").addEventListener("click", () => window.print());
     await loadStats();
     await loadFilters();
     await loadLessons();
+    scheduleNotifications();
   } catch (err) {
     showFlash(err.message, true);
   }

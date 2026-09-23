@@ -17,6 +17,10 @@ Mở http://localhost:3001. Có thể đổi cổng bằng biến môi trường
 PORT=4000 npm start
 ```
 
+Ứng dụng là PWA: mở bằng `localhost` hoặc HTTPS để trình duyệt cho phép cài đặt vào màn hình chính. Service worker lưu shell giao diện và dùng dữ liệu API đã cache khi tạm thời mất mạng.
+
+Mở http://localhost:3001/settings để cấu hình thông báo và các giá trị mặc định của bộ lọc.
+
 Trong lúc phát triển, dùng `npm run dev` để tự khởi động lại server khi có thay đổi.
 
 Chạy kiểm thử bằng `npm test`.
@@ -27,6 +31,7 @@ Chạy kiểm thử bằng `npm test`.
 - Ở chế độ **Theo học sinh**, nhập tên học sinh để tải thời khóa biểu. Trang không tải toàn bộ dữ liệu khi chưa nhập tên.
 - Có thể lọc thêm theo buổi hoặc tìm kiếm theo môn học, giáo viên, phòng và ghi chú.
 - Nhấn **Nhập Excel** để thay toàn bộ dữ liệu hiện có trong SQLite.
+- Có thể bật thông báo cho lịch ngày mai hoặc buổi chiều hôm nay, chọn giờ gửi và cấp quyền thông báo cho trình duyệt. Ứng dụng cần được mở tại thời điểm đã chọn.
 
 Các truy vấn đọc lặp lại được cache trong bộ nhớ server để giảm tải SQLite. Cache được giới hạn tối đa 100 bộ lọc thời khóa biểu và tự xóa sau mỗi lần nhập dữ liệu.
 

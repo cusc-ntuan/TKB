@@ -52,14 +52,15 @@ body {
 }
 
 .top-actions { display: flex; gap: 10px; }
-.upload, #print {
+.upload, #print, .settings-link, .back-link {
   border: 0; border-radius: 7px; padding: 10px 16px;
   font: inherit; font-weight: 600; cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 .upload { background: var(--accent-2); color: #fff; }
 #print { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
-.upload:hover, #print:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
+.settings-link, .back-link { background: var(--ink); color: #a9e8de; text-decoration: none; }
+.upload:hover, #print:hover, .settings-link:hover, .back-link:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
 
 .stats {
   display: grid;
@@ -117,6 +118,44 @@ body {
   color: #fff;
 }
 .modes button:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.notifications {
+  width: min(1240px, calc(100% - 32px));
+  margin: 12px auto 0;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.notification-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.eyebrow { display: block; margin-bottom: 4px; color: var(--accent); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.notification-heading h2 { margin: 0; font-size: 1rem; }
+.notification-heading p, .notification-status { margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; }
+.notification-action { border: 1px solid var(--accent); border-radius: 6px; padding: 8px 12px; background: transparent; color: var(--accent); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.notification-action:hover { background: var(--accent); color: #fff; }
+.notification-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.notification-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.62); }
+.toggle-line { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-size: 0.82rem; }
+.toggle-line input { width: auto; accent-color: var(--accent); }
+.notification-option input[type="time"] { width: auto; padding: 7px 8px; }
+.notification-status { margin-top: 10px; }
+.settings-page { display: grid; gap: 12px; }
+.settings-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.settings-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.settings-heading h2 { margin: 0; font-size: 1.05rem; }
+.settings-description { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.settings-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.settings-actions button { border: 0; border-radius: 6px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.reset-button { background: rgba(255, 255, 255, 0.78); border: 1px solid var(--line) !important; color: var(--muted); }
+.save-button { background: var(--accent); color: #fff; }
+.saved-message { margin: 0; color: var(--accent); font-size: 0.8rem; }
 .filters {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr 1.4fr;
@@ -258,10 +297,14 @@ footer {
 
 @media (max-width: 800px) {
   .stats { grid-template-columns: 1fr 1fr; }
-  .filters { grid-template-columns: 1fr; }
+  .filters, .notification-options { grid-template-columns: 1fr; }
   .top { flex-direction: column; align-items: flex-start; padding-top: 24px; }
   .top-actions { width: 100%; }
   .top-actions > * { flex: 1; text-align: center; }
+  .notification-heading { flex-direction: column; }
+  .notification-action { width: 100%; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .settings-actions { align-items: stretch; flex-direction: column-reverse; }
   footer { align-items: flex-start; flex-direction: column; }
 }
 
