@@ -58,10 +58,7 @@ function periodLabel(value) {
 }
 
 function defaultDay() {
-  const date = new Date();
-  if (date.getHours() >= 18) date.setDate(date.getDate() + 1);
-  const day = date.getDay() === 0 ? 1 : date.getDay();
-  return `Thứ ${day + 1}`;
+  return resolveDefaultDay(new Date(), state.filters?.thu || []);
 }
 
 const SESSION_TIMES = {
@@ -361,6 +358,43 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
   $("legend").innerHTML = subjects
     .map((s) => `<span class="chip" style="border-color:${colorFor(s)};color:${colorFor(s)}">${escapeHtml(s)}</span>`)
     .join("");
+
+  if (state.view === "day") {
+    const dayName = state.day || days[0] || "";
+    const slots = uniqueSorted(
+      lessons.map((lesson) => lesson.tiet),
+      periodRank
+    );
+
+    const body = slots
+      .map((slot) => {
+        const morning = map.get(`${dayName}|||Sáng|||${slot}`) || [];
+        const afternoon = map.get(`${dayName}|||Chiều|||${slot}`) || [];
+        const sessionInfo = morning.length ? periodTime("Sáng", slot) : periodTime("Chiều", slot);
+        const period = `Tiết ${escapeHtml(periodLabel(slot))}`;
+        const renderCell = (items) => {
+          const seen = new Set();
+          const unique = (items || []).filter((item) => {
+            const k = [item.mon_hoc, item.giao_vien, item.phong_hoc, item.lop, item.loai_tiet].join("|");
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          return unique.length ? unique.map(card).join("") : "<span class=\"empty-cell\">-</span>";
+        };
+
+        return `<tr><td><strong>${period}</strong>${sessionInfo ? `<small>${escapeHtml(sessionInfo)}</small>` : ""}</td><td>${renderCell(morning)}</td><td>${renderCell(afternoon)}</td></tr>`;
+      })
+      .join("");
+
+    board.innerHTML = `
+      <section class="session-board">
+        <div class="session-title"><span></span><div><h2>${escapeHtml(dayName)}</h2><p>Thời khóa biểu theo ngày</p></div></div>
+        <table class="grid day-grid"><thead><tr><th>Tiết</th><th>Sáng</th><th>Chiều</th></tr></thead><tbody>${body}</tbody></table>
+      </section>
+    `;
+    return;
+  }
 
   board.innerHTML = sessions
     .map((session) => {
