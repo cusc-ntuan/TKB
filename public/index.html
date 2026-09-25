@@ -40,6 +40,14 @@
       <button type="button" data-mode="lop" class="active">Theo lớp</button>
       <button type="button" data-mode="giao_vien">Theo giáo viên</button>
     </div>
+    <div class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
+      <button type="button" data-view="week" class="active">Theo tuần</button>
+      <button type="button" data-view="day">Theo ngày</button>
+      <label id="day-control" hidden>
+        <span>Ngày xem</span>
+        <select id="day"></select>
+      </label>
+    </div>
     <div class="filters">
       <label>
         <span id="entity-label">Lớp</span>
@@ -72,6 +80,6 @@
     <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>
   </footer>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

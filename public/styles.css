@@ -119,6 +119,19 @@ body {
   color: #fff;
 }
 .modes button:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+.view-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; }
+.view-controls > button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 13px;
+  font: inherit;
+  cursor: pointer;
+  color: var(--muted);
+}
+.view-controls > button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.view-controls > button:hover:not(.active) { border-color: var(--ink); color: var(--ink); }
+.view-controls label { min-width: 150px; margin-left: 4px; }
 .notifications {
   width: min(1240px, calc(100% - 32px));
   margin: 12px auto 0;

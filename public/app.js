@@ -24,6 +24,8 @@ const savedFilters = (() => {
 
 const state = {
   mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
+  view: savedFilters.view === "day" ? "day" : "week",
+  day: savedFilters.day || "",
   filters: null,
   lessons: [],
   notificationTimers: {},
@@ -117,6 +119,8 @@ function saveFilters() {
   const entityByMode = savedFilters.entityByMode || {};
   entityByMode[state.mode] = $("entity").value;
   savedFilters.mode = state.mode;
+  savedFilters.view = state.view;
+  savedFilters.day = state.day;
   savedFilters.entityByMode = entityByMode;
   savedFilters.buoi = $("buoi").value;
   savedFilters.q = $("q").value;
@@ -129,6 +133,13 @@ function syncModeButtons() {
   for (const button of $("modes").querySelectorAll("button")) {
     button.classList.toggle("active", button.dataset.mode === state.mode);
   }
+}
+
+function syncViewControls() {
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.view === state.view);
+  });
+  $("day-control").hidden = state.view !== "day";
 }
 
 async function fetchJSON(url, options) {
@@ -256,6 +267,9 @@ async function updatePresence() {
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
   fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
+  fillSelect($("day"), state.filters.thu, "Chọn ngày");
+  state.day = state.filters.thu.includes(savedFilters.day) ? savedFilters.day : state.filters.thu[0] || "";
+  $("day").value = state.day;
   updateEntitySelect();
   const savedEntity = savedFilters.entityByMode?.[state.mode] || "";
   const entityValues = state.filters[state.mode] || [];
@@ -265,6 +279,7 @@ async function loadFilters() {
   if (state.filters.buoi.includes(savedFilters.buoi)) $("buoi").value = savedFilters.buoi;
   $("q").value = savedFilters.q || "";
   syncModeButtons();
+  syncViewControls();
 }
 
 function updateEntitySelect() {
@@ -309,7 +324,9 @@ function uniqueSorted(values, rankFn) {
 
 function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. Hãy nhập Excel hoặc đổi bộ lọc.") {
   const board = $("board");
-  const lessons = state.lessons;
+  const lessons = state.view === "day"
+    ? state.lessons.filter((lesson) => lesson.thu === state.day)
+    : state.lessons;
   if (!lessons.length) {
     $("legend").innerHTML = "";
     board.innerHTML = `<p class="empty">${escapeHtml(emptyMessage)}</p>`;
@@ -399,6 +416,15 @@ $("modes").addEventListener("click", (e) => {
   loadLessons();
 });
 
+$("view-controls").addEventListener("click", (e) => {
+  const button = e.target.closest("[data-view]");
+  if (!button) return;
+  state.view = button.dataset.view;
+  saveFilters();
+  syncViewControls();
+  renderBoard();
+});
+
 $("entity-control").addEventListener("change", loadLessons);
 $("entity-control").addEventListener("input", (e) => {
   if (e.target.id !== "entity") return;
@@ -406,6 +432,11 @@ $("entity-control").addEventListener("input", (e) => {
   e.target._t = setTimeout(loadLessons, 220);
 });
 $("buoi").addEventListener("change", loadLessons);
+$("day").addEventListener("change", () => {
+  state.day = $("day").value;
+  saveFilters();
+  renderBoard();
+});
 $("q").addEventListener("input", () => {
   clearTimeout($("q")._t);
   $("q")._t = setTimeout(loadLessons, 220);
