@@ -12,7 +12,6 @@ const PALETTE = [
 const FILTER_STORAGE_KEY = "tkb-filters";
 const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
-const PRESENCE_INTERVAL_MS = 30 * 1000;
 const PULL_REFRESH_THRESHOLD = 72;
 
 const savedFilters = (() => {
@@ -633,13 +632,14 @@ if (pullRefreshEl) {
 
 (async function init() {
   try {
+    showFlash("Đang tải dữ liệu…");
     await updatePresence();
     await updateAnalytics();
-    setInterval(updatePresence, PRESENCE_INTERVAL_MS);
     await loadStats();
     await loadFilters();
     await loadLessons();
     scheduleNotifications();
+    showFlash("");
   } catch (err) {
     showFlash(err.message, true);
   }
