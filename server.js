@@ -4,7 +4,11 @@ const multer = require("multer");
 const { parseExcelBuffer } = require("./excel");
 const { replaceAll, listLessons, filters, stats } = require("./db");
 const { heartbeat } = require("./presence");
-const { resolveTotalVisitors, fetchVercelAnalyticsTotal } = require("./analytics");
+const {
+  resolveTotalVisitors,
+  fetchVercelAnalyticsTotal,
+  getVercelAnalyticsConfigStatus,
+} = require("./analytics");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -51,11 +55,25 @@ app.post("/api/presence", (req, res) => {
 });
 
 app.get("/api/analytics", async (_req, res) => {
+  const fallback = resolveTotalVisitors(process.env) ?? null;
   try {
     const totalVisitors = await fetchVercelAnalyticsTotal(process.env);
-    res.json({ totalVisitors: totalVisitors ?? resolveTotalVisitors(process.env) ?? null });
+    if (totalVisitors !== null) {
+      res.json({ totalVisitors, reason: 'vercel-api', status: 'ok' });
+      return;
+    }
+
+    res.json({
+      totalVisitors: fallback,
+      reason: getVercelAnalyticsConfigStatus(process.env),
+      status: fallback !== null ? 'env-fallback' : 'missing-config',
+    });
   } catch (_err) {
-    res.json({ totalVisitors: resolveTotalVisitors(process.env) ?? null });
+    res.json({
+      totalVisitors: fallback,
+      reason: getVercelAnalyticsConfigStatus(process.env),
+      status: 'api-error',
+    });
   }
 });
 

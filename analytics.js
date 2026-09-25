@@ -46,6 +46,22 @@ function getVercelTeamId(env = process.env) {
   return env.VERCEL_TEAM_ID || env.VERCEL_ANALYTICS_TEAM_ID || env.TEAM_ID || null;
 }
 
+function getVercelAnalyticsConfigStatus(env = process.env) {
+  const token = getVercelToken(env);
+  const projectId = getVercelProjectId(env);
+  const teamId = getVercelTeamId(env);
+
+  if (!token || !projectId) {
+    return 'Thiếu VERCEL_TOKEN hoặc VERCEL_PROJECT_ID';
+  }
+
+  if (!teamId && env.VERCEL_TEAM_ID === undefined && env.VERCEL_ANALYTICS_TEAM_ID === undefined) {
+    return 'Sẵn sàng: projectId và token đã có, teamId là tùy chọn cho project thuộc team';
+  }
+
+  return 'Cấu hình Vercel Analytics đã có đủ thông tin';
+}
+
 async function fetchVercelAnalyticsTotal(env = process.env) {
   const token = getVercelToken(env);
   const projectId = getVercelProjectId(env);
@@ -79,4 +95,5 @@ module.exports = {
   getVercelProjectId,
   getVercelToken,
   getVercelTeamId,
+  getVercelAnalyticsConfigStatus,
 };
