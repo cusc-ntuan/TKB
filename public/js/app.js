@@ -13,6 +13,7 @@ const FILTER_STORAGE_KEY = "tkb-filters";
 const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
 const PRESENCE_INTERVAL_MS = 30 * 1000;
+const PULL_REFRESH_THRESHOLD = 72;
 
 const savedFilters = (() => {
   try {
@@ -24,7 +25,7 @@ const savedFilters = (() => {
 
 const state = {
   mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
-  view: savedFilters.view === "week" ? "week" : "day",
+  view: savedFilters.view === "day" ? "day" : "week",
   day: "",
   filters: null,
   lessons: [],
@@ -581,6 +582,54 @@ if (fileEl) {
 
 const printBtn = $("print");
 if (printBtn) printBtn.addEventListener("click", () => window.print());
+
+const reloadBtn = $("reload");
+if (reloadBtn) reloadBtn.addEventListener("click", () => window.location.reload());
+
+const pullRefreshEl = $("pull-refresh");
+let pullStartY = 0;
+let pullDistance = 0;
+let isPulling = false;
+
+function resetPullRefresh() {
+  pullStartY = 0;
+  pullDistance = 0;
+  isPulling = false;
+  if (!pullRefreshEl) return;
+  pullRefreshEl.classList.remove("visible", "ready");
+  pullRefreshEl.style.setProperty("--pull-distance", "0px");
+}
+
+if (pullRefreshEl) {
+  document.addEventListener("touchstart", (event) => {
+    if (window.scrollY > 0 || event.touches.length !== 1) return;
+    pullStartY = event.touches[0].clientY;
+    isPulling = true;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (event) => {
+    if (!isPulling || event.touches.length !== 1) return;
+    pullDistance = Math.max(0, event.touches[0].clientY - pullStartY);
+    if (!pullDistance) return;
+    event.preventDefault();
+    const visibleDistance = Math.min(pullDistance, PULL_REFRESH_THRESHOLD + 24);
+    pullRefreshEl.classList.add("visible");
+    pullRefreshEl.classList.toggle("ready", pullDistance >= PULL_REFRESH_THRESHOLD);
+    pullRefreshEl.style.setProperty("--pull-distance", `${visibleDistance}px`);
+    pullRefreshEl.textContent = pullDistance >= PULL_REFRESH_THRESHOLD
+      ? "Thả để tải lại"
+      : "Kéo xuống để tải lại";
+  }, { passive: false });
+
+  document.addEventListener("touchend", () => {
+    if (!isPulling) return;
+    const shouldReload = pullDistance >= PULL_REFRESH_THRESHOLD;
+    resetPullRefresh();
+    if (shouldReload) window.location.reload();
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", resetPullRefresh, { passive: true });
+}
 
 (async function init() {
   try {
