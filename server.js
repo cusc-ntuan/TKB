@@ -6,7 +6,7 @@ const { replaceAll, listLessons, filters, stats } = require("./db");
 const { heartbeat } = require("./presence");
 const {
   resolveTotalVisitors,
-  fetchVercelAnalyticsTotal,
+  fetchVercelAnalyticsDebug,
   getVercelAnalyticsConfigStatus,
 } = require("./analytics");
 
@@ -57,22 +57,24 @@ app.post("/api/presence", (req, res) => {
 app.get("/api/analytics", async (_req, res) => {
   const fallback = resolveTotalVisitors(process.env) ?? null;
   try {
-    const totalVisitors = await fetchVercelAnalyticsTotal(process.env);
-    if (totalVisitors !== null) {
-      res.json({ totalVisitors, reason: 'vercel-api', status: 'ok' });
+    const debug = await fetchVercelAnalyticsDebug(process.env);
+    if (debug.ok) {
+      res.json({ totalVisitors: debug.totalVisitors, reason: debug.reason, status: debug.status });
       return;
     }
 
     res.json({
       totalVisitors: fallback,
-      reason: getVercelAnalyticsConfigStatus(process.env),
-      status: fallback !== null ? 'env-fallback' : 'missing-config',
+      reason: debug.reason || getVercelAnalyticsConfigStatus(process.env),
+      status: debug.status || (fallback !== null ? 'env-fallback' : 'missing-config'),
+      httpStatus: debug.httpStatus,
     });
   } catch (_err) {
     res.json({
       totalVisitors: fallback,
       reason: getVercelAnalyticsConfigStatus(process.env),
       status: 'api-error',
+      httpStatus: null,
     });
   }
 });

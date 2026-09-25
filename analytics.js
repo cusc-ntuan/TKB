@@ -62,35 +62,90 @@ function getVercelAnalyticsConfigStatus(env = process.env) {
   return 'Cấu hình Vercel Analytics đã có đủ thông tin';
 }
 
-async function fetchVercelAnalyticsTotal(env = process.env) {
+async function fetchVercelAnalyticsDebug(env = process.env) {
   const token = getVercelToken(env);
   const projectId = getVercelProjectId(env);
-  if (!token || !projectId) return null;
+  if (!token || !projectId) {
+    return {
+      ok: false,
+      totalVisitors: null,
+      status: 'missing-config',
+      reason: 'Thiếu VERCEL_TOKEN hoặc VERCEL_PROJECT_ID',
+      httpStatus: null,
+    };
+  }
 
   const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/count');
   url.searchParams.set('projectId', projectId);
   const teamId = getVercelTeamId(env);
   if (teamId) url.searchParams.set('teamId', teamId);
-  url.searchParams.set('since', '1970-01-01');
-  url.searchParams.set('until', '2100-12-31');
 
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-  });
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    });
 
-  if (!response.ok) return null;
+    const text = await response.text();
+    let payload = null;
+    try {
+      payload = JSON.parse(text);
+    } catch (_err) {
+      payload = null;
+    }
 
-  const payload = await response.json();
-  return extractVercelVisitorCount(payload);
+    if (!response.ok) {
+      return {
+        ok: false,
+        totalVisitors: null,
+        status: 'api-error',
+        reason: payload?.error?.message || payload?.message || `Vercel API trả về HTTP ${response.status}`,
+        httpStatus: response.status,
+      };
+    }
+
+    const totalVisitors = extractVercelVisitorCount(payload);
+    if (totalVisitors === null) {
+      return {
+        ok: false,
+        totalVisitors: null,
+        status: 'invalid-response',
+        reason: 'Vercel API trả về payload không có trường visitors/total/count.',
+        httpStatus: response.status,
+      };
+    }
+
+    return {
+      ok: true,
+      totalVisitors,
+      status: 'ok',
+      reason: 'vercel-api',
+      httpStatus: response.status,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      totalVisitors: null,
+      status: 'api-error',
+      reason: err?.message || 'Không thể kết nối tới Vercel Analytics API.',
+      httpStatus: null,
+    };
+  }
+}
+
+async function fetchVercelAnalyticsTotal(env = process.env) {
+  const result = await fetchVercelAnalyticsDebug(env);
+  return result.ok ? result.totalVisitors : null;
 }
 
 module.exports = {
   resolveTotalVisitors,
   VISITOR_ENV_KEYS,
   extractVercelVisitorCount,
+  fetchVercelAnalyticsDebug,
   fetchVercelAnalyticsTotal,
   getVercelProjectId,
   getVercelToken,
