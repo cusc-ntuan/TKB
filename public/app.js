@@ -271,6 +271,26 @@ async function updatePresence() {
   } catch (_err) {}
 }
 
+async function updateAnalytics() {
+  try {
+    const result = await fetchJSON("/api/analytics");
+    const el = $("total-viewers");
+    if (!el) return;
+    if (result.totalVisitors === null || result.totalVisitors === undefined) {
+      el.textContent = "—";
+      el.title = "Bật Web Analytics trên Vercel để hiển thị số người từng xem.";
+      return;
+    }
+    el.textContent = result.totalVisitors;
+    el.title = "Tổng số người đã từng truy cập dựa trên Vercel Analytics.";
+  } catch (_err) {
+    const el = $("total-viewers");
+    if (el) {
+      el.textContent = "—";
+    }
+  }
+}
+
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
   fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
@@ -521,6 +541,7 @@ try {
 (async function init() {
   try {
     await updatePresence();
+    await updateAnalytics();
     setInterval(updatePresence, PRESENCE_INTERVAL_MS);
     await loadStats();
     await loadFilters();

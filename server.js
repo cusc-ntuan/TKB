@@ -4,6 +4,7 @@ const multer = require("multer");
 const { parseExcelBuffer } = require("./excel");
 const { replaceAll, listLessons, filters, stats } = require("./db");
 const { heartbeat } = require("./presence");
+const { resolveTotalVisitors, fetchVercelAnalyticsTotal } = require("./analytics");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -46,6 +47,15 @@ app.post("/api/presence", (req, res) => {
     res.json({ online: heartbeat(clientId) });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+app.get("/api/analytics", async (_req, res) => {
+  try {
+    const totalVisitors = await fetchVercelAnalyticsTotal(process.env);
+    res.json({ totalVisitors: totalVisitors ?? resolveTotalVisitors(process.env) ?? null });
+  } catch (_err) {
+    res.json({ totalVisitors: resolveTotalVisitors(process.env) ?? null });
   }
 });
 

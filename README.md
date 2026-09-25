@@ -34,7 +34,7 @@ Chạy kiểm thử bằng `npm test`.
 
 Các truy vấn đọc lặp lại được cache trong bộ nhớ server để giảm tải SQLite. Cache được giới hạn tối đa 100 bộ lọc thời khóa biểu và tự xóa sau mỗi lần nhập dữ liệu.
 
-Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi 30 giây. Phiên không gửi heartbeat trong 90 giây sẽ được loại khỏi bộ đếm. Lượt truy cập được ghi nhận bằng Vercel Web Analytics tại bảng Analytics của project.
+Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi 30 giây. Phiên không gửi heartbeat trong 90 giây sẽ được loại khỏi bộ đếm. Nếu biến môi trường `VERCEL_ANALYTICS_TOTAL` (hoặc `VERCEL_TOTAL_VISITORS`, `VERCEL_VISITOR_COUNT`, `VERCEL_VIEWERS_TOTAL`) được đặt trên Vercel, ứng dụng còn hiển thị số người đã từng xem trong footer. Nếu chưa cấu hình, nhãn sẽ là `—` để tránh hiển thị sai số.
 
 ## File Excel
 

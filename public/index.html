@@ -20,17 +20,8 @@
     <div class="brand">
       <span class="mark">TKB</span>
       <div>
-        <h1>Thời khóa biểu (Áp dụng từ 21/09/2026)</h1>
+        <h1 >Thời khóa biểu<br>Áp dụng từ 21/09/2026</h1>
       </div>
-    </div>
-    <div class="top-actions">
-      <label class="upload">
-        <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden />
-        <span>Nhập Excel</span>
-      </label>
-      <button id="toggle-content" type="button" aria-expanded="true">Ẩn</button>
-      <button id="print" type="button">In</button>
-      <a class="settings-link" href="/settings" aria-label="Mở cài đặt">Cài đặt</a>
     </div>
   </header>
   <section class="stats" id="stats" data-secondary-content></section>
@@ -84,8 +75,20 @@
   </main>
 
   <footer>
-    <span>Thời khóa biểu được tạo cho Nguyễn Nam · Lớp Chuyên Tin Khoá 37.</span>
-    <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>
+    <div class="top-actions">
+      <label class="upload">
+        <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden />
+        <span>Nhập Excel</span>
+      </label>
+      <button id="toggle-content" type="button" aria-expanded="true">Ẩn</button>
+      <button id="print" type="button">In</button>
+      <a class="settings-link" href="/settings" aria-label="Mở cài đặt">Cài đặt</a>
+    </div>
+    <span>Thời khóa biểu được tạo cho Nguyễn Nam<br>Lớp Chuyên Tin Khoá 37.</span>
+    <div class="footer-stats">
+      <span class="views">Lược truy cập: <b id="total-viewers">—</b></span>
+      <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>
+    </div>
   </footer>
   <script defer src="/_vercel/insights/script.js"></script>
   <script src="/day-utils.js"></script>
