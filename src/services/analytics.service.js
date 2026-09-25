@@ -159,12 +159,13 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   const now = new Date();
 //  now.setDate(now.getDate() + 1);
   const todayStart = new Date(now);
-  todayStart.setUTCHours(0, 0, 0, 0);
+  todayStart.setHours(0, 0, 0, 0);
+  now.setDate(now.getDate() + 1);
   const todayEnd = new Date(now);
-  todayEnd.setUTCHours(23, 59, 59, 999);
+  todayEnd.setHours(23, 59, 59, 999);
 
   const safeEnv = { ...env, VERCEL_TEAM_ID: teamId };
-  const todayQuery = fetchVercelAnalyticsRange(safeEnv, todayStart.toUTCString(), todayEnd.toUTCString());
+  const todayQuery = fetchVercelAnalyticsRange(safeEnv, todayStart.toISOString(), todayEnd.toISOString());
   const totalQuery = fetchVercelAnalyticsRange(safeEnv);
 
   let todayResult;
