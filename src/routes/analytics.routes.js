@@ -13,11 +13,11 @@ function registerAnalyticsRoutes(app) {
       if (debug.ok) {
         res.json({
           todayVisitors: debug.todayVisitors,
+          todayTime: debug.todayTime,
           totalVisitors: debug.totalVisitors,
+          totalTime: debug.totalTime,
           reason: debug.reason,
           status: debug.status,
-          since: debug.since,
-          until: debug.until
         });
         return;
       }

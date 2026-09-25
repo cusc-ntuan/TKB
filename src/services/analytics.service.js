@@ -125,6 +125,7 @@ async function fetchVercelAnalyticsRange(env = process.env, since, until) {
     return {
       ok: true,
       totalVisitors,
+      time: payload.query,
       status: 'ok',
       reason: 'vercel-api',
       httpStatus: response.status,
@@ -181,14 +182,14 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
       httpStatus: null,
     };
   }
-
+  
   if (todayResult.ok && totalResult.ok) {
     return {
       ok: true,
       todayVisitors: todayResult.totalVisitors,
+      todayTime: todayResult.time,
       totalVisitors: totalResult.totalVisitors,
-      since: todayResult.since,
-      until: todayResult.until,
+      totalTime: totalResult.time,
       status: 'ok',
       reason: 'vercel-api',
       httpStatus: totalResult.httpStatus,
@@ -204,9 +205,9 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
       return {
         ok: true,
         todayVisitors: todayResult.totalVisitors ?? null,
+        todayTime: todayResult.time,
         totalVisitors: fallbackTotal.totalVisitors,
-        since: fallbackTotal.since,
-        until: fallbackTotal.until,
+        totalTime: fallbackTotal.time,
         status: 'ok',
         reason: 'vercel-api',
         httpStatus: fallbackTotal.httpStatus,
