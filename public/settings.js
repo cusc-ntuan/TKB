@@ -3,8 +3,6 @@ const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const MODE_LABEL = {
   lop: "Lớp",
   giao_vien: "Giáo viên",
-  phong_hoc: "Phòng học",
-  ho_va_ten: "Học sinh",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +32,7 @@ async function fetchJSON(url) {
 function currentFilterSettings() {
   const saved = readStorage(FILTER_STORAGE_KEY);
   return {
-    mode: MODE_LABEL[saved.mode] ? saved.mode : "ho_va_ten",
+    mode: MODE_LABEL[saved.mode] ? saved.mode : "lop",
     entityByMode: saved.entityByMode || {},
     buoi: saved.buoi || "",
     q: saved.q || "",
@@ -62,19 +60,8 @@ function updateEntityControl(value) {
   const values = availableFilters[mode] || [];
   $("default-entity-label").textContent = MODE_LABEL[mode];
   const control = $("default-entity-control");
-  if (mode === "ho_va_ten") {
-    control.innerHTML = `<input id="default-entity" type="search" list="default-student-names" placeholder="Gõ tên học sinh..." autocomplete="on" />
-      <datalist id="default-student-names"></datalist>`;
-    const datalist = $("default-student-names");
-    for (const name of values) {
-      const option = document.createElement("option");
-      option.value = name;
-      datalist.append(option);
-    }
-  } else {
-    control.innerHTML = `<select id="default-entity"></select>`;
-    fillSelect($("default-entity"), values, `Vui lòng chọn ${MODE_LABEL[mode].toLowerCase()}`);
-  }
+  control.innerHTML = `<select id="default-entity"></select>`;
+  fillSelect($("default-entity"), values, `Vui lòng chọn ${MODE_LABEL[mode].toLowerCase()}`);
   $("default-entity").value = value || "";
 }
 

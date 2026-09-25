@@ -27,15 +27,14 @@ Chạy kiểm thử bằng `npm test`.
 
 ## Sử dụng
 
-- Chọn chế độ xem theo lớp, giáo viên, phòng học hoặc học sinh.
-- Ở chế độ **Theo học sinh**, nhập tên học sinh để tải thời khóa biểu. Trang không tải toàn bộ dữ liệu khi chưa nhập tên.
+- Chọn chế độ xem theo lớp hoặc giáo viên.
 - Có thể lọc thêm theo buổi hoặc tìm kiếm theo môn học, giáo viên, phòng và ghi chú.
 - Nhấn **Nhập Excel** để thay toàn bộ dữ liệu hiện có trong SQLite.
 - Có thể bật thông báo cho lịch ngày mai hoặc buổi chiều hôm nay, chọn giờ gửi và cấp quyền thông báo cho trình duyệt. Ứng dụng cần được mở tại thời điểm đã chọn.
 
 Các truy vấn đọc lặp lại được cache trong bộ nhớ server để giảm tải SQLite. Cache được giới hạn tối đa 100 bộ lọc thời khóa biểu và tự xóa sau mỗi lần nhập dữ liệu.
 
-Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi 30 giây. Phiên không gửi heartbeat trong 90 giây sẽ được loại khỏi bộ đếm. Trên Vercel, bộ đếm được tính riêng theo từng serverless instance.
+Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi 30 giây. Phiên không gửi heartbeat trong 90 giây sẽ được loại khỏi bộ đếm. Lượt truy cập được ghi nhận bằng Vercel Web Analytics tại bảng Analytics của project.
 
 ## File Excel
 
@@ -43,7 +42,6 @@ Một sheet có các cột thời khóa biểu cần thiết (thứ tự không 
 
 | Cột | Ý nghĩa |
 | --- | --- |
-| Họ và Tên | Học sinh / người học |
 | Lớp | Lớp |
 | Thứ | Thứ 2 … Thứ 7 |
 | Buổi | Sáng / Chiều |
@@ -69,9 +67,11 @@ Nhấn **Nhập Excel** trên website để thay toàn bộ dữ liệu trong SQ
 Ví dụ:
 
 ```text
-/api/lessons?ho_va_ten=Nguyen%20Van%20A&buoi=Sáng
+/api/lessons?lop=10A&buoi=Sáng
 ```
 
 ## Deploy Vercel
 
 Vercel chạy SQLite trong `/tmp` và tự khởi tạo dữ liệu từ `data/TKB.xlsx` khi tạo instance mới. File Excel mẫu được đóng gói cùng source, còn dữ liệu import qua giao diện không được lưu bền vững sau khi instance bị thay thế hoặc khởi động lại. Nếu cần lưu dữ liệu lâu dài trên Vercel, hãy chuyển sang dịch vụ database bên ngoài như Turso hoặc Vercel Postgres.
+
+Bật **Web Analytics** trong Vercel Project Settings để xem số người truy cập. Ứng dụng đã nhúng script `/_vercel/insights/script.js` trên các trang chính và cài đặt.

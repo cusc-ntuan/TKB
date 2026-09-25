@@ -52,6 +52,7 @@ function setLessonsCache(key, value) {
 }
 
 function replaceAll(rows) {
+  console.log(`Replacing all lessons with ${rows.length} new rows...`);
   const insert = db.prepare(`
     INSERT INTO lessons (
       ho_va_ten, lop, thu, buoi, tiet, mon_hoc, phong_hoc, giao_vien, loai_tiet, ghi_chu
@@ -74,8 +75,6 @@ function listLessons(filters = {}) {
   const cacheKey = JSON.stringify({
     lop: filters.lop || "",
     giao_vien: filters.giao_vien || "",
-    phong_hoc: filters.phong_hoc || "",
-    ho_va_ten: filters.ho_va_ten || "",
     thu: filters.thu || "",
     buoi: filters.buoi || "",
     mon_hoc: filters.mon_hoc || "",
@@ -86,15 +85,10 @@ function listLessons(filters = {}) {
   const where = [];
   const params = {};
 
-  for (const key of ["lop", "giao_vien", "phong_hoc", "ho_va_ten", "thu", "buoi", "mon_hoc"]) {
+  for (const key of ["lop", "giao_vien", "thu", "buoi", "mon_hoc"]) {
     if (filters[key]) {
-      if (key === "ho_va_ten") {
-        where.push(`${key} LIKE @${key}`);
-        params[key] = `%${filters[key]}%`;
-      } else {
-        where.push(`${key} = @${key}`);
-        params[key] = filters[key];
-      }
+      where.push(`${key} = @${key}`);
+      params[key] = filters[key];
     }
   }
 
@@ -134,8 +128,6 @@ function stats() {
     total: row.total,
     lop: distinct("lop").length,
     giao_vien: distinct("giao_vien").length,
-    phong_hoc: distinct("phong_hoc").length,
-    ho_va_ten: distinct("ho_va_ten").length,
   };
   return statsCache;
 }
@@ -145,8 +137,6 @@ function filters() {
   filtersCache = {
     lop: distinct("lop"),
     giao_vien: distinct("giao_vien"),
-    phong_hoc: distinct("phong_hoc"),
-    ho_va_ten: distinct("ho_va_ten"),
     thu: distinct("thu"),
     buoi: distinct("buoi"),
     mon_hoc: distinct("mon_hoc"),

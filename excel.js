@@ -44,8 +44,64 @@ function cell(row, header) {
   return String(value).trim();
 }
 
+function parseClassMatrix(sheet) {
+  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+  const headerIndex = matrix.findIndex((row) => {
+    const headers = row.slice(0, 3).map(normalizeHeader);
+    return headers[0] === "thu" && headers[1] === "buoi" && headers[2] === "tiet";
+  });
+  if (headerIndex < 0) return null;
+
+  const header = matrix[headerIndex];
+  const classColumns = header
+    .map((value, index) => ({ lop: String(value || "").trim(), index }))
+    .filter(({ lop, index }) => index >= 3 && lop !== "");
+  if (!classColumns.length) return null;
+
+  let thu = "";
+  let buoi = "";
+  const rows = [];
+  for (const sourceRow of matrix.slice(headerIndex + 1)) {
+    if (String(sourceRow[0] || "").trim() !== "") {
+      thu = `Thứ ${String(sourceRow[0]).trim()}`;
+    }
+    if (String(sourceRow[1] || "").trim() !== "") {
+      const session = String(sourceRow[1]).trim().toUpperCase();
+      buoi = session === "S" ? "Sáng" : session === "C" ? "Chiều" : session;
+    }
+    const tiet = String(sourceRow[2] || "").trim();
+    if (!thu || !buoi || !tiet) continue;
+
+    for (const { lop, index } of classColumns) {
+      const value = String(sourceRow[index] || "").trim();
+      if (!value) continue;
+      const separator = value.lastIndexOf("-");
+      const monHoc = separator >= 0 ? value.slice(0, separator).trim() : value;
+      const giaoVien = separator >= 0 ? value.slice(separator + 1).trim() : "";
+      rows.push({
+        ho_va_ten: "",
+        lop,
+        thu,
+        buoi,
+        tiet,
+        mon_hoc: monHoc,
+        phong_hoc: "",
+        giao_vien: giaoVien,
+        loai_tiet: "",
+        ghi_chu: "",
+      });
+    }
+  }
+  return rows;
+}
+
 function parseExcelBuffer(buffer) {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
+  for (const sheetName of workbook.SheetNames) {
+    const matrixRows = parseClassMatrix(workbook.Sheets[sheetName]);
+    if (matrixRows) return matrixRows;
+  }
+
   let rows;
   let mapping;
   for (const sheetName of workbook.SheetNames) {

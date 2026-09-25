@@ -20,7 +20,7 @@
     <div class="brand">
       <span class="mark">TKB</span>
       <div>
-        <h1>Thời khóa biểu</h1>
+        <h1>Thời khóa biểu (Áp dụng từ 21/09/2026)</h1>
       </div>
     </div>
     <div class="top-actions">
@@ -28,22 +28,21 @@
         <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden />
         <span>Nhập Excel</span>
       </label>
+      <button id="toggle-content" type="button" aria-expanded="true">Ẩn</button>
       <button id="print" type="button">In</button>
       <a class="settings-link" href="/settings" aria-label="Mở cài đặt">Cài đặt</a>
     </div>
   </header>
-  <section class="stats" id="stats"></section>
-  <p class="flash" id="flash" hidden></p>
-  <section class="controls">
+  <section class="stats" id="stats" data-secondary-content></section>
+  <p class="flash" id="flash" data-secondary-content></p>
+  <section class="controls" data-secondary-content>
     <div class="modes" id="modes">
-      <button type="button" data-mode="lop">Theo lớp</button>
+      <button type="button" data-mode="lop" class="active">Theo lớp</button>
       <button type="button" data-mode="giao_vien">Theo giáo viên</button>
-      <button type="button" data-mode="phong_hoc">Theo phòng</button>
-      <button type="button" data-mode="ho_va_ten" class="active">Theo học sinh</button>
     </div>
     <div class="filters">
       <label>
-        <span id="entity-label">Học sinh</span>
+        <span id="entity-label">Lớp</span>
         <div id="entity-control">
           <select id="entity"></select>
         </div>
@@ -62,9 +61,9 @@
   </section>
 
   <main>
-    <div class="legend" id="legend"></div>
+    <div class="legend" id="legend" data-secondary-content></div>
     <div class="board" id="board">
-      <p class="empty">Vui lòng nhập tên học sinh để xem thời khóa biểu.</p>
+      <p class="empty">Vui lòng chọn lớp để xem thời khóa biểu.</p>
     </div>
   </main>
 
@@ -72,6 +71,7 @@
     <span>Thời khóa biểu được tạo cho Nguyễn Nam · Lớp Chuyên Tin Khoá 37.</span>
     <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>
   </footer>
-  <script src="/app.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

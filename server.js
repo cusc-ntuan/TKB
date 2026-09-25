@@ -41,7 +41,8 @@ app.get("/api/lessons", (req, res) => {
 
 app.post("/api/presence", (req, res) => {
   try {
-    res.json({ online: heartbeat(req.body?.clientId) });
+    const clientId = req.body?.clientId;
+    res.json({ online: heartbeat(clientId) });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -51,7 +52,7 @@ app.post("/api/import", upload.single("file"), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "Chưa chọn file Excel." });
-    }
+    }    
     const rows = parseExcelBuffer(req.file.buffer);
     const result = replaceAll(rows);
     res.json({

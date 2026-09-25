@@ -2,8 +2,6 @@ const DAY_ORDER = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ
 const MODE_LABEL = {
   lop: "Lớp",
   giao_vien: "Giáo viên",
-  phong_hoc: "Phòng học",
-  ho_va_ten: "Học sinh",
 };
 
 const PALETTE = [
@@ -14,6 +12,7 @@ const PALETTE = [
 const FILTER_STORAGE_KEY = "tkb-filters";
 const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
+const SECONDARY_CONTENT_STORAGE_KEY = "tkb-secondary-content-hidden";
 const PRESENCE_INTERVAL_MS = 30 * 1000;
 const savedFilters = (() => {
   try {
@@ -24,10 +23,11 @@ const savedFilters = (() => {
 })();
 
 const state = {
-  mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "ho_va_ten",
+  mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
   filters: null,
   lessons: [],
   notificationTimers: {},
+  secondaryContentHidden: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -140,9 +140,22 @@ async function fetchJSON(url, options) {
 
 function showFlash(message, isError = false) {
   const el = $("flash");
-  el.hidden = !message;
+  el.style.display = !message || state.secondaryContentHidden ? "none" : "";
   el.textContent = message;
   el.classList.toggle("error", isError);
+}
+
+function setSecondaryContentHidden(hidden) {
+  state.secondaryContentHidden = hidden;
+  document.querySelectorAll("[data-secondary-content]").forEach((element) => {
+    element.style.display = hidden ? "none" : "";
+  });
+  const button = $("toggle-content");
+  button.setAttribute("aria-expanded", String(!hidden));
+  button.textContent = hidden ? "Hiện" : "Ẩn";
+  try {
+    localStorage.setItem(SECONDARY_CONTENT_STORAGE_KEY, String(hidden));
+  } catch (_err) {}
 }
 
 function notificationSettings() {
@@ -215,7 +228,6 @@ async function loadStats() {
     ["Tiết học", s.total],
     ["Lớp", s.lop],
     ["Giáo viên", s.giao_vien],
-    ["Phòng", s.phong_hoc],
   ]
     .map(([label, n]) => `<div class="stat"><b>${escapeHtml(n)}</b><span>${escapeHtml(label)}</span></div>`)
     .join("");
@@ -259,26 +271,13 @@ function updateEntitySelect() {
   $("entity-label").textContent = MODE_LABEL[state.mode];
   const control = $("entity-control");
   const current = savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
-  if (state.mode === "ho_va_ten" && $("entity").tagName !== "INPUT") {
-    control.innerHTML = `<input id="entity" type="search" list="student-names" placeholder="Gõ tên học sinh..." autocomplete="on" />
-      <datalist id="student-names"></datalist>`;
-    $("entity").value = current;
-  } else if (state.mode !== "ho_va_ten" && $("entity").tagName !== "SELECT") {
+  if ($("entity").tagName !== "SELECT") {
     control.innerHTML = `<select id="entity"></select>`;
   }
 
   const values = state.filters?.[state.mode] || [];
-  if ($("entity").tagName === "INPUT") {
-    const datalist = $("student-names");
-    datalist.replaceChildren();
-    for (const value of values) {
-      const option = document.createElement("option");
-      option.value = value;
-      datalist.append(option);
-    }
-  } else {
-    fillSelect($("entity"), values, `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()}`);
-  }
+  fillSelect($("entity"), values, `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()}`);
+  $("entity").value = values.includes(current) ? current : "";
 }
 
 async function loadLessons() {
@@ -289,9 +288,7 @@ async function loadLessons() {
   const q = $("q").value.trim();
   if (!entity) {
     state.lessons = [];
-    const prompt = state.mode === "ho_va_ten"
-      ? "Vui lòng nhập tên học sinh để xem thời khóa biểu."
-      : `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} để xem thời khóa biểu.`;
+    const prompt = `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} để xem thời khóa biểu.`;
     renderBoard(prompt);
     return;
   }
@@ -380,8 +377,6 @@ function card(lesson) {
   const extra = {
     lop: `${lesson.giao_vien}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
     giao_vien: `${lesson.lop}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
-    phong_hoc: `${lesson.lop} · ${lesson.giao_vien}`,
-    ho_va_ten: `${lesson.giao_vien}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
   }[state.mode];
 
   const note = lesson.ghi_chu ? `<p>${escapeHtml(lesson.ghi_chu)}</p>` : "";
@@ -434,6 +429,16 @@ $("file").addEventListener("change", async (e) => {
 });
 
 $("print").addEventListener("click", () => window.print());
+
+$("toggle-content").addEventListener("click", () => {
+  setSecondaryContentHidden($("toggle-content").matches("[aria-expanded='true']"));
+});
+
+try {
+  setSecondaryContentHidden(localStorage.getItem(SECONDARY_CONTENT_STORAGE_KEY) === "true");
+} catch (_err) {
+  setSecondaryContentHidden(false);
+}
 
 (async function init() {
   try {

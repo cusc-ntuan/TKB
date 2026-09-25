@@ -7,9 +7,19 @@ const { parseExcelBuffer } = require("../excel");
 test("parses the bundled workbook data sheet", () => {
   const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
 
-  assert.equal(rows.length, 27201);
-  assert.equal(rows[0].ho_va_ten, "Đặng Như An An");
-  assert.equal(rows[0].lop, "10A");
+  assert.equal(rows.length, 1248);
+  assert.deepEqual(rows[0], {
+    ho_va_ten: "",
+    lop: "10A",
+    thu: "Thứ 2",
+    buoi: "Sáng",
+    tiet: "1",
+    mon_hoc: "SHĐT",
+    phong_hoc: "",
+    giao_vien: "Uyên.NTT",
+    loai_tiet: "",
+    ghi_chu: "",
+  });
 });
 
 test("selects a valid data sheet instead of relying on sheet order", () => {
