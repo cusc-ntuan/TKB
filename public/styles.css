@@ -27,7 +27,7 @@ body {
     linear-gradient(180deg, #f5f9f8 0%, #e5eeee 60%, #dce8e9 100%);
 }
 
-.top, .controls, .stats, main, footer {
+.top, .controls, .stats, .view-controls, main, footer {
   width: min(1240px, calc(100% - 32px));
   margin: 0 auto;
 }
@@ -119,8 +119,16 @@ body {
   color: #fff;
 }
 .modes button:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
-.view-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; }
-.view-controls > button {
+.view-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px auto 0;
+  padding: 0 2px;
+}
+.view-switch, .day-list { display: flex; align-items: center; gap: 6px; }
+.view-switch button, .day-list button {
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 6px;
@@ -129,9 +137,11 @@ body {
   cursor: pointer;
   color: var(--muted);
 }
-.view-controls > button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
-.view-controls > button:hover:not(.active) { border-color: var(--ink); color: var(--ink); }
-.view-controls label { min-width: 150px; margin-left: 4px; }
+.view-switch button.active, .day-list button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.view-switch button:hover:not(.active), .day-list button:hover:not(.active) { border-color: var(--ink); color: var(--ink); }
+.day-buttons { display: flex; align-items: center; gap: 8px; }
+.day-label { color: var(--muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+.day-list button { min-width: 42px; padding-inline: 9px; }
 .notifications {
   width: min(1240px, calc(100% - 32px));
   margin: 12px auto 0;
@@ -320,6 +330,12 @@ footer {
   .settings-grid { grid-template-columns: 1fr; }
   .settings-actions { align-items: stretch; flex-direction: column-reverse; }
   footer { align-items: flex-start; flex-direction: column; }
+  .view-controls { align-items: stretch; flex-direction: column; gap: 8px; }
+  .view-switch, .day-buttons { width: 100%; }
+  .view-switch button { flex: 1; }
+  .day-buttons { align-items: center; }
+  .day-list { flex: 1; gap: 4px; }
+  .day-list button { flex: 1; min-width: 0; padding: 8px 3px; }
 }
 
 @media print {

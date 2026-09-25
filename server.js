@@ -6,7 +6,8 @@ const { replaceAll, listLessons, filters, stats } = require("./db");
 const { heartbeat } = require("./presence");
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 },
@@ -70,8 +71,9 @@ app.use((err, _req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => {
+  app.listen(PORT, HOST, () => {
     console.log(`Thời khóa biểu: http://localhost:${PORT}`);
+    console.log(`Mạng nội bộ: http://${HOST}:${PORT}`);
   });
 }
 

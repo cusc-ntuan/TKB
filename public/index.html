@@ -40,14 +40,6 @@
       <button type="button" data-mode="lop" class="active">Theo lớp</button>
       <button type="button" data-mode="giao_vien">Theo giáo viên</button>
     </div>
-    <div class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
-      <button type="button" data-view="week" class="active">Theo tuần</button>
-      <button type="button" data-view="day">Theo ngày</button>
-      <label id="day-control" hidden>
-        <span>Ngày xem</span>
-        <select id="day"></select>
-      </label>
-    </div>
     <div class="filters">
       <label>
         <span id="entity-label">Lớp</span>
@@ -67,6 +59,23 @@
       </label>
     </div>
   </section>
+  <section class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
+    <div class="view-switch">
+      <button type="button" data-view="week" class="active">Theo tuần</button>
+      <button type="button" data-view="day">Theo ngày</button>
+    </div>
+    <div class="day-buttons" id="day-control" hidden>
+      <span class="day-label">Ngày xem</span>
+      <div id="day-buttons" class="day-list" role="group" aria-label="Chọn ngày">
+        <button type="button" data-day="Thứ 2">T2</button>
+        <button type="button" data-day="Thứ 3">T3</button>
+        <button type="button" data-day="Thứ 4">T4</button>
+        <button type="button" data-day="Thứ 5">T5</button>
+        <button type="button" data-day="Thứ 6">T6</button>
+        <button type="button" data-day="Thứ 7">T7</button>
+      </div>
+    </div>
+  </section>
 
   <main>
     <div class="legend" id="legend" data-secondary-content></div>
@@ -80,6 +89,6 @@
     <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>
   </footer>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>

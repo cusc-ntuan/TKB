@@ -1,4 +1,10 @@
-const CACHE_NAME = "tkb-shell-v4";
+const cacheNow = new Date();
+const cacheVersion = [
+  String(cacheNow.getFullYear()).slice(-2),
+  String(cacheNow.getMonth() + 1).padStart(2, "0"),
+  String(cacheNow.getDate()).padStart(2, "0"),
+].join("") + `.${String(cacheNow.getHours()).padStart(2, "0")}${String(cacheNow.getMinutes()).padStart(2, "0")}`;
+const CACHE_NAME = `tkb-shell-${cacheVersion}`;
 const APP_SHELL = [
   "/",
   "/index.html",

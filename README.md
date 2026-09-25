@@ -21,7 +21,7 @@ PORT=4000 npm start
 
 Mở http://localhost:3001/settings để cấu hình thông báo và các giá trị mặc định của bộ lọc.
 
-Trong lúc phát triển, dùng `npm run dev` để tự khởi động lại server khi có thay đổi.
+Trong lúc phát triển, dùng `npm run dev` để chạy server trên mọi interface mạng nội bộ và tự khởi động lại khi các file mã nguồn, giao diện hoặc dữ liệu thay đổi. Truy cập bằng `http://<IP-máy-chạy-server>:3001` từ thiết bị cùng mạng.
 
 Chạy kiểm thử bằng `npm test`.
 

@@ -57,6 +57,13 @@ function periodLabel(value) {
   return String(value).replace(/^tiết\s*/i, "").trim();
 }
 
+function defaultDay() {
+  const date = new Date();
+  if (date.getHours() >= 18) date.setDate(date.getDate() + 1);
+  const day = date.getDay() === 0 ? 1 : date.getDay();
+  return `Thứ ${day + 1}`;
+}
+
 const SESSION_TIMES = {
   Sáng: {
     note: "Tập trung 06:50 - 07:00 · Ra chơi 08:35 - 09:05",
@@ -140,6 +147,9 @@ function syncViewControls() {
     button.classList.toggle("active", button.dataset.view === state.view);
   });
   $("day-control").hidden = state.view !== "day";
+  document.querySelectorAll("[data-day]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.day === state.day);
+  });
 }
 
 async function fetchJSON(url, options) {
@@ -267,9 +277,9 @@ async function updatePresence() {
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
   fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
-  fillSelect($("day"), state.filters.thu, "Chọn ngày");
-  state.day = state.filters.thu.includes(savedFilters.day) ? savedFilters.day : state.filters.thu[0] || "";
-  $("day").value = state.day;
+  state.day = state.filters.thu.includes(savedFilters.day)
+    ? savedFilters.day
+    : defaultDay();
   updateEntitySelect();
   const savedEntity = savedFilters.entityByMode?.[state.mode] || "";
   const entityValues = state.filters[state.mode] || [];
@@ -432,9 +442,12 @@ $("entity-control").addEventListener("input", (e) => {
   e.target._t = setTimeout(loadLessons, 220);
 });
 $("buoi").addEventListener("change", loadLessons);
-$("day").addEventListener("change", () => {
-  state.day = $("day").value;
+$("day-buttons").addEventListener("click", (e) => {
+  const button = e.target.closest("[data-day]");
+  if (!button) return;
+  state.day = button.dataset.day;
   saveFilters();
+  syncViewControls();
   renderBoard();
 });
 $("q").addEventListener("input", () => {
