@@ -2,10 +2,10 @@
   "name": "thoi-khoa-bieu",
   "version": "1.0.0",
   "description": "Website hiển thị thời khóa biểu (import Excel)",
-  "main": "server.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon --watch . --ext js,mjs,cjs,json,html,css,md,xlsx,xls,csv,webmanifest,svg,png,ico --ignore node_modules --ignore data/timetable.db --ignore data/timetable.db-shm --ignore data/timetable.db-wal server.js",
+    "start": "node src/server.js",
+    "dev": "nodemon --watch src --ext js,mjs,cjs,json,html,css,md,xlsx,xls,csv,webmanifest,svg,png,ico --ignore node_modules --ignore data/timetable.db --ignore data/timetable.db-shm --ignore data/timetable.db-wal src/server.js",
     "test": "node --test"
   },
   "dependencies": {

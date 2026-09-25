@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { heartbeat } = require("../presence");
+const { heartbeat } = require("../src/lib/presence");
 
 test("counts unique active clients", () => {
   const clientId = `test-${Date.now()}-${Math.random()}`;

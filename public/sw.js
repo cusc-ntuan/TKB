@@ -8,10 +8,10 @@ const CACHE_NAME = `tkb-shell-${cacheVersion}`;
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/styles.css",
-  "/app.js",
+  "/styles/main.css",
+  "/js/app.js",
   "/settings.html",
-  "/settings.js",
+  "/js/settings.js",
   "/manifest.webmanifest",
   "/icons/icon.svg",
   "/icons/icon-192.svg",

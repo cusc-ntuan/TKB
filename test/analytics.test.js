@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveTotalVisitors, extractVercelVisitorCount } = require('../analytics');
+const { resolveTotalVisitors, extractVercelVisitorCount, fetchVercelAnalyticsDebug } = require('../src/lib/analytics');
 
 test('resolveTotalVisitors reads a numeric Vercel count from env', () => {
   assert.equal(resolveTotalVisitors({ VERCEL_ANALYTICS_TOTAL: '128' }), 128);
@@ -12,6 +12,33 @@ test('extractVercelVisitorCount reads the visitors value from a Vercel API paylo
   assert.equal(extractVercelVisitorCount({ data: { visitors: 128 } }), 128);
   assert.equal(extractVercelVisitorCount({ data: [{ visitors: 256 }] }), 256);
   assert.equal(extractVercelVisitorCount({ data: { total: 999 } }), 999);
+});
+
+test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel range queries', async () => {
+  const originalFetch = global.fetch;
+  const responses = {
+    today: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 21 } }) },
+    total: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 315 } }) },
+  };
+
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('since=1970-01-01')) return responses.total;
+    return responses.today;
+  };
+
+  try {
+    const result = await fetchVercelAnalyticsDebug({
+      VERCEL_TOKEN: 'token',
+      VERCEL_PROJECT_ID: 'prj_123',
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.todayVisitors, 21);
+    assert.equal(result.totalVisitors, 315);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
 test('resolveTotalVisitors returns null when no Vercel count is configured', () => {

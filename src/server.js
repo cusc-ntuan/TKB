@@ -1,18 +1,15 @@
 const path = require("path");
 const express = require("express");
 const multer = require("multer");
-const { parseExcelBuffer } = require("./excel");
-const { replaceAll, listLessons, filters, stats } = require("./db");
-const { heartbeat } = require("./presence");
-const {
-  resolveTotalVisitors,
-  fetchVercelAnalyticsDebug,
-  getVercelAnalyticsConfigStatus,
-} = require("./analytics");
+const { config } = require("./config");
+const { parseExcelBuffer } = require("./lib/excel");
+const { replaceAll, listLessons, filters, stats } = require("./lib/db");
+const { heartbeat } = require("./lib/presence");
+const { registerAnalyticsRoutes } = require("./routes/analytics.routes");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || "0.0.0.0";
+const PORT = config.port;
+const HOST = config.host;
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 },
@@ -23,14 +20,14 @@ const upload = multer({
 });
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/upload", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(path.join(__dirname, "..", "public", "index.html"));
 });
 
 app.get("/settings", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "settings.html"));
+  res.sendFile(path.join(__dirname, "..", "public", "settings.html"));
 });
 
 app.get("/api/stats", (_req, res) => {
@@ -54,30 +51,7 @@ app.post("/api/presence", (req, res) => {
   }
 });
 
-app.get("/api/analytics", async (_req, res) => {
-  const fallback = resolveTotalVisitors(process.env) ?? null;
-  try {
-    const debug = await fetchVercelAnalyticsDebug(process.env);
-    if (debug.ok) {
-      res.json({ totalVisitors: debug.totalVisitors, reason: debug.reason, status: debug.status });
-      return;
-    }
-
-    res.json({
-      totalVisitors: fallback,
-      reason: debug.reason || getVercelAnalyticsConfigStatus(process.env),
-      status: debug.status || (fallback !== null ? 'env-fallback' : 'missing-config'),
-      httpStatus: debug.httpStatus,
-    });
-  } catch (_err) {
-    res.json({
-      totalVisitors: fallback,
-      reason: getVercelAnalyticsConfigStatus(process.env),
-      status: 'api-error',
-      httpStatus: null,
-    });
-  }
-});
+registerAnalyticsRoutes(app);
 
 app.post("/api/import", upload.single("file"), (req, res) => {
   try {

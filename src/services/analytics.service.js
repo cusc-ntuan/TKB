@@ -1,3 +1,5 @@
+const { config } = require('../config');
+
 const VISITOR_ENV_KEYS = [
   'VERCEL_ANALYTICS_TOTAL',
   'VERCEL_TOTAL_VISITORS',
@@ -34,15 +36,15 @@ function extractVercelVisitorCount(payload) {
   return null;
 }
 
-function getVercelProjectId(env = process.env) {
+function getVercelProjectId(env = config.env) {
   return env.VERCEL_PROJECT_ID || env.VERCEL_ANALYTICS_PROJECT_ID || env.PROJECT_ID || null;
 }
 
-function getVercelToken(env = process.env) {
+function getVercelToken(env = config.env) {
   return env.VERCEL_TOKEN || env.VERCEL_ACCESS_TOKEN || env.VERCEL_ANALYTICS_TOKEN || null;
 }
 
-function getVercelTeamId(env = process.env) {
+function getVercelTeamId(env = config.env) {
   return env.VERCEL_TEAM_ID || env.VERCEL_ANALYTICS_TEAM_ID || env.TEAM_ID || null;
 }
 
@@ -62,7 +64,7 @@ function getVercelAnalyticsConfigStatus(env = process.env) {
   return 'Cấu hình Vercel Analytics đã có đủ thông tin';
 }
 
-async function fetchVercelAnalyticsDebug(env = process.env) {
+async function fetchVercelAnalyticsRange(env = process.env, since, until) {
   const token = getVercelToken(env);
   const projectId = getVercelProjectId(env);
   if (!token || !projectId) {
@@ -79,6 +81,8 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   url.searchParams.set('projectId', projectId);
   const teamId = getVercelTeamId(env);
   if (teamId) url.searchParams.set('teamId', teamId);
+  url.searchParams.set('since', since);
+  url.searchParams.set('until', until);
 
   try {
     const response = await fetch(url, {
@@ -136,19 +140,68 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   }
 }
 
+async function fetchVercelAnalyticsDebug(env = process.env) {
+  const teamId = getVercelTeamId(env);
+  const token = getVercelToken(env);
+  const projectId = getVercelProjectId(env);
+  if (!token || !projectId) {
+    return {
+      ok: false,
+      todayVisitors: null,
+      totalVisitors: null,
+      status: 'missing-config',
+      reason: 'Thiếu VERCEL_TOKEN hoặc VERCEL_PROJECT_ID',
+      httpStatus: null,
+    };
+  }
+
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date(now);
+  todayEnd.setHours(23, 59, 59, 999);
+
+  const [todayResult, totalResult] = await Promise.all([
+    fetchVercelAnalyticsRange({ ...env, VERCEL_TEAM_ID: teamId }, todayStart.toISOString(), todayEnd.toISOString()),
+    fetchVercelAnalyticsRange({ ...env, VERCEL_TEAM_ID: teamId }, '1970-01-01', '2100-12-31'),
+  ]);
+
+  if (todayResult.ok && totalResult.ok) {
+    return {
+      ok: true,
+      todayVisitors: todayResult.totalVisitors,
+      totalVisitors: totalResult.totalVisitors,
+      status: 'ok',
+      reason: 'vercel-api',
+      httpStatus: totalResult.httpStatus,
+    };
+  }
+
+  return {
+    ok: false,
+    todayVisitors: todayResult.totalVisitors ?? null,
+    totalVisitors: totalResult.totalVisitors ?? null,
+    status: totalResult.status === 'ok' || todayResult.status === 'ok' ? 'partial-data' : 'api-error',
+    reason: todayResult.status === 'ok' ? todayResult.reason : totalResult.reason || 'Không có dữ liệu Vercel Analytics.',
+    httpStatus: totalResult.httpStatus ?? todayResult.httpStatus,
+  };
+}
+
 async function fetchVercelAnalyticsTotal(env = process.env) {
   const result = await fetchVercelAnalyticsDebug(env);
   return result.ok ? result.totalVisitors : null;
 }
 
 module.exports = {
-  resolveTotalVisitors,
   VISITOR_ENV_KEYS,
+  parseVisitorCount,
+  resolveTotalVisitors,
   extractVercelVisitorCount,
-  fetchVercelAnalyticsDebug,
-  fetchVercelAnalyticsTotal,
   getVercelProjectId,
   getVercelToken,
   getVercelTeamId,
   getVercelAnalyticsConfigStatus,
+  fetchVercelAnalyticsRange,
+  fetchVercelAnalyticsDebug,
+  fetchVercelAnalyticsTotal,
 };

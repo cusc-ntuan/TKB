@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
 const XLSX = require("xlsx");
-const { parseExcelBuffer } = require("../excel");
+const { parseExcelBuffer } = require("../src/lib/excel");
 
 test("parses the bundled workbook data sheet", () => {
   const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));

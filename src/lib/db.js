@@ -3,7 +3,7 @@ const path = require("path");
 const Database = require("better-sqlite3");
 
 const isVercel = Boolean(process.env.VERCEL);
-const dataDir = isVercel ? path.join("/tmp", "tkb-data") : path.join(__dirname, "data");
+const dataDir = isVercel ? path.join("/tmp", "tkb-data") : path.join(__dirname, "..", "..", "data");
 fs.mkdirSync(dataDir, { recursive: true });
 
 const dbPath = path.join(dataDir, "timetable.db");
@@ -145,7 +145,7 @@ function filters() {
 }
 
 function loadBundledData() {
-  const workbookPath = path.join(__dirname, "data", "TKB.xlsx");
+  const workbookPath = path.join(__dirname, "..", "..", "data", "TKB.xlsx");
   if (!fs.existsSync(workbookPath)) return false;
 
   const { parseExcelBuffer } = require("./excel");

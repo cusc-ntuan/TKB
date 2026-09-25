@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { filters, listLessons, stats } = require("../db");
+const { filters, listLessons, stats } = require("../src/lib/db");
 
 test("initializes the database from bundled data", () => {
   const summary = stats();

@@ -274,20 +274,24 @@ async function updatePresence() {
 async function updateAnalytics() {
   try {
     const result = await fetchJSON("/api/analytics");
-    const el = $("total-viewers");
-    if (!el) return;
-    if (result.totalVisitors === null || result.totalVisitors === undefined) {
-      el.textContent = "—";
-      el.title = "Bật Web Analytics trên Vercel để hiển thị số người từng xem.";
-      return;
-    }
-    el.textContent = result.totalVisitors;
-    el.title = "Tổng số người đã từng truy cập dựa trên Vercel Analytics.";
+    const todayEl = $("today-viewers");
+    const totalEl = $("total-viewers");
+    if (!todayEl || !totalEl) return;
+
+    const todayValue = result.todayVisitors ?? null;
+    const totalValue = result.totalVisitors ?? null;
+
+    todayEl.textContent = todayValue === null || todayValue === undefined ? "—" : todayValue;
+    totalEl.textContent = totalValue === null || totalValue === undefined ? "—" : totalValue;
+
+    const title = totalValue === null ? "Bật Web Analytics trên Vercel để hiển thị số người từng xem." : "Lượt truy cập hôm nay và tổng số truy cập từ Vercel Analytics.";
+    todayEl.title = title;
+    totalEl.title = title;
   } catch (_err) {
-    const el = $("total-viewers");
-    if (el) {
-      el.textContent = "—";
-    }
+    const todayEl = $("today-viewers");
+    const totalEl = $("total-viewers");
+    if (todayEl) todayEl.textContent = "—";
+    if (totalEl) totalEl.textContent = "—";
   }
 }
 

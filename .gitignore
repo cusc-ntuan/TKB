@@ -3,4 +3,6 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 uploads/
+.env
+.env.*
 .DS_Store
