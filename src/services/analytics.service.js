@@ -81,8 +81,8 @@ async function fetchVercelAnalyticsRange(env = process.env, since, until) {
   url.searchParams.set('projectId', projectId);
   const teamId = getVercelTeamId(env);
   if (teamId) url.searchParams.set('teamId', teamId);
-  url.searchParams.set('since', since);
-  url.searchParams.set('until', until);
+  if (since) url.searchParams.set('since', since);
+  if (until) url.searchParams.set('until', until);
 
   try {
     const response = await fetch(url, {
@@ -161,10 +161,25 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   const todayEnd = new Date(now);
   todayEnd.setHours(23, 59, 59, 999);
 
-  const [todayResult, totalResult] = await Promise.all([
-    fetchVercelAnalyticsRange({ ...env, VERCEL_TEAM_ID: teamId }, todayStart.toISOString(), todayEnd.toISOString()),
-    fetchVercelAnalyticsRange({ ...env, VERCEL_TEAM_ID: teamId }, '1970-01-01', '2100-12-31'),
-  ]);
+  const safeEnv = { ...env, VERCEL_TEAM_ID: teamId };
+  const todayQuery = fetchVercelAnalyticsRange(safeEnv, todayStart.toISOString(), todayEnd.toISOString());
+  const totalQuery = fetchVercelAnalyticsRange(safeEnv);
+
+  let todayResult;
+  let totalResult;
+
+  try {
+    [todayResult, totalResult] = await Promise.all([todayQuery, totalQuery]);
+  } catch (error) {
+    return {
+      ok: false,
+      todayVisitors: null,
+      totalVisitors: null,
+      status: 'api-error',
+      reason: error?.message || 'Không thể truy vấn Vercel Analytics.',
+      httpStatus: null,
+    };
+  }
 
   if (todayResult.ok && totalResult.ok) {
     return {
@@ -175,6 +190,23 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
       reason: 'vercel-api',
       httpStatus: totalResult.httpStatus,
     };
+  }
+
+  if (!totalResult.ok && totalResult.httpStatus === 400) {
+    const fallbackSince = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const fallbackUntil = new Date().toISOString();
+    const fallbackTotal = await fetchVercelAnalyticsRange(safeEnv, fallbackSince, fallbackUntil);
+
+    if (fallbackTotal.ok) {
+      return {
+        ok: true,
+        todayVisitors: todayResult.totalVisitors ?? null,
+        totalVisitors: fallbackTotal.totalVisitors,
+        status: 'ok',
+        reason: 'vercel-api',
+        httpStatus: fallbackTotal.httpStatus,
+      };
+    }
   }
 
   return {

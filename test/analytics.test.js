@@ -23,7 +23,7 @@ test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel ra
 
   global.fetch = async (url) => {
     const u = String(url);
-    if (u.includes('since=1970-01-01')) return responses.total;
+    if (!u.includes('since=') && !u.includes('until=')) return responses.total;
     return responses.today;
   };
 
@@ -36,6 +36,34 @@ test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel ra
     assert.equal(result.ok, true);
     assert.equal(result.todayVisitors, 21);
     assert.equal(result.totalVisitors, 315);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('fetchVercelAnalyticsDebug avoids overly wide total queries that Vercel rejects with HTTP 400', async () => {
+  const originalFetch = global.fetch;
+  const responses = {
+    today: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 8 } }) },
+    total: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 142 } }) },
+  };
+
+  global.fetch = async (url) => {
+    const u = String(url);
+    assert.ok(!u.includes('2100-12-31'), 'Vercel total query should not contain an impossible future end date');
+    if (!u.includes('since=') && !u.includes('until=')) return responses.total;
+    return responses.today;
+  };
+
+  try {
+    const result = await fetchVercelAnalyticsDebug({
+      VERCEL_TOKEN: 'token',
+      VERCEL_PROJECT_ID: 'prj_123',
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.todayVisitors, 8);
+    assert.equal(result.totalVisitors, 142);
   } finally {
     global.fetch = originalFetch;
   }
