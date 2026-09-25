@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon --watch src --ext js,mjs,cjs,json,html,css,md,xlsx,xls,csv,webmanifest,svg,png,ico --ignore node_modules --ignore data/timetable.db --ignore data/timetable.db-shm --ignore data/timetable.db-wal src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "vercel-build": "node scripts/version-assets.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",
