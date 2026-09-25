@@ -12,8 +12,8 @@ const PALETTE = [
 const FILTER_STORAGE_KEY = "tkb-filters";
 const NOTIFICATION_STORAGE_KEY = "tkb-notifications";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
-const SECONDARY_CONTENT_STORAGE_KEY = "tkb-secondary-content-hidden";
 const PRESENCE_INTERVAL_MS = 30 * 1000;
+
 const savedFilters = (() => {
   try {
     return JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "{}");
@@ -24,18 +24,19 @@ const savedFilters = (() => {
 
 const state = {
   mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
-  view: savedFilters.view === "day" ? "day" : "week",
-  day: savedFilters.day || "",
+  view: savedFilters.view === "week" ? "week" : "day",
+  day: "",
   filters: null,
   lessons: [],
   notificationTimers: {},
-  secondaryContentHidden: false,
 };
 
 const $ = (id) => document.getElementById(id);
 
-const uploadPage = window.location.pathname === "/upload";
-$("file").closest(".upload").hidden = !uploadPage;
+const uploadEl = $("file");
+if (uploadEl && uploadEl.closest(".upload")) {
+  uploadEl.closest(".upload").hidden = window.location.pathname !== "/upload";
+}
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -121,20 +122,26 @@ function fillSelect(el, values, placeholder) {
 
 function saveFilters() {
   const entityByMode = savedFilters.entityByMode || {};
-  entityByMode[state.mode] = $("entity").value;
+  const entityEl = $("entity");
+  const buoiEl = $("buoi");
+  const qEl = $("q");
+
+  if (entityEl) entityByMode[state.mode] = entityEl.value;
   savedFilters.mode = state.mode;
   savedFilters.view = state.view;
-  savedFilters.day = state.day;
   savedFilters.entityByMode = entityByMode;
-  savedFilters.buoi = $("buoi").value;
-  savedFilters.q = $("q").value;
+  savedFilters.buoi = buoiEl ? buoiEl.value : savedFilters.buoi || "";
+  savedFilters.q = qEl ? qEl.value : savedFilters.q || "";
+
   try {
     localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
   } catch (_err) {}
 }
 
 function syncModeButtons() {
-  for (const button of $("modes").querySelectorAll("button")) {
+  const modeRoot = $("modes");
+  if (!modeRoot) return;
+  for (const button of modeRoot.querySelectorAll("button")) {
     button.classList.toggle("active", button.dataset.mode === state.mode);
   }
 }
@@ -143,9 +150,8 @@ function syncViewControls() {
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === state.view);
   });
-  $("day-control").hidden = state.view !== "day";
   document.querySelectorAll("[data-day]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.day === state.day);
+    button.classList.toggle("active", state.view === "day" && button.dataset.day === state.day);
   });
 }
 
@@ -158,22 +164,10 @@ async function fetchJSON(url, options) {
 
 function showFlash(message, isError = false) {
   const el = $("flash");
-  el.style.display = !message || state.secondaryContentHidden ? "none" : "";
+  if (!el) return;
+  el.style.display = !message ? "none" : "";
   el.textContent = message;
   el.classList.toggle("error", isError);
-}
-
-function setSecondaryContentHidden(hidden) {
-  state.secondaryContentHidden = hidden;
-  document.querySelectorAll("[data-secondary-content]").forEach((element) => {
-    element.style.display = hidden ? "none" : "";
-  });
-  const button = $("toggle-content");
-  button.setAttribute("aria-expanded", String(!hidden));
-  button.textContent = hidden ? "Hiện" : "Ẩn";
-  try {
-    localStorage.setItem(SECONDARY_CONTENT_STORAGE_KEY, String(hidden));
-  } catch (_err) {}
 }
 
 function notificationSettings() {
@@ -241,8 +235,10 @@ async function sendScheduleNotification(kind) {
 }
 
 async function loadStats() {
+  const statsEl = $("stats");
+  if (!statsEl) return;
   const s = await fetchJSON("/api/stats");
-  $("stats").innerHTML = [
+  statsEl.innerHTML = [
     ["Tiết học", s.total],
     ["Lớp", s.lop],
     ["Giáo viên", s.giao_vien],
@@ -267,7 +263,8 @@ async function updatePresence() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId: clientId() }),
     });
-    $("online-count").textContent = result.online;
+    const onlineEl = $("online-count");
+    if (onlineEl) onlineEl.textContent = result.online;
   } catch (_err) {}
 }
 
@@ -297,27 +294,41 @@ async function updateAnalytics() {
 
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
-  fillSelect($("buoi"), state.filters.buoi, "Cả ngày");
-  state.day = state.filters.thu.includes(savedFilters.day)
-    ? savedFilters.day
-    : defaultDay();
+  const buoiEl = $("buoi");
+  if (buoiEl) {
+    fillSelect(buoiEl, state.filters.buoi, "Cả ngày");
+  }
+  state.day = defaultDay();
+
+  const entityEl = $("entity");
+  if (!entityEl) {
+    syncModeButtons();
+    syncViewControls();
+    return;
+  }
+
   updateEntitySelect();
   const savedEntity = savedFilters.entityByMode?.[state.mode] || "";
   const entityValues = state.filters[state.mode] || [];
-  if ($("entity").tagName === "INPUT" || entityValues.includes(savedEntity)) {
-    $("entity").value = savedEntity;
+  if (entityEl.tagName === "INPUT" || entityValues.includes(savedEntity)) {
+    entityEl.value = savedEntity;
   }
-  if (state.filters.buoi.includes(savedFilters.buoi)) $("buoi").value = savedFilters.buoi;
-  $("q").value = savedFilters.q || "";
+  if (buoiEl && state.filters.buoi.includes(savedFilters.buoi)) buoiEl.value = savedFilters.buoi;
+  const qEl = $("q");
+  if (qEl) qEl.value = savedFilters.q || "";
   syncModeButtons();
   syncViewControls();
 }
 
 function updateEntitySelect() {
-  $("entity-label").textContent = MODE_LABEL[state.mode];
+  const entityEl = $("entity");
+  if (!entityEl) return;
+
+  const entityLabel = $("entity-label");
+  if (entityLabel) entityLabel.textContent = MODE_LABEL[state.mode];
   const control = $("entity-control");
-  const current = savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
-  if ($("entity").tagName !== "SELECT") {
+  const current = savedFilters.entityByMode?.[state.mode] || entityEl.value || "";
+  if (entityEl.tagName !== "SELECT") {
     control.innerHTML = `<select id="entity"></select>`;
   }
 
@@ -329,13 +340,17 @@ function updateEntitySelect() {
 async function loadLessons() {
   saveFilters();
   const params = new URLSearchParams();
-  const entity = $("entity").value.trim();
-  const buoi = $("buoi").value;
-  const q = $("q").value.trim();
+  const entityEl = $("entity");
+  const buoiEl = $("buoi");
+  const qEl = $("q");
+
+  const entity = entityEl ? entityEl.value.trim() : (savedFilters.entityByMode?.[state.mode] || "");
+  const buoi = buoiEl ? buoiEl.value : savedFilters.buoi || "";
+  const q = qEl ? qEl.value.trim() : savedFilters.q || "";
+
   if (!entity) {
     state.lessons = [];
-    const prompt = `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} để xem thời khóa biểu.`;
-    renderBoard(prompt);
+    renderSettingsPrompt();
     return;
   }
   if (entity) params.set(state.mode, entity);
@@ -343,6 +358,14 @@ async function loadLessons() {
   if (q) params.set("q", q);
   state.lessons = await fetchJSON(`/api/lessons?${params}`);
   renderBoard();
+}
+
+function renderSettingsPrompt() {
+  const board = $("board");
+  const legend = $("legend");
+  if (legend) legend.innerHTML = "";
+  if (!board) return;
+  board.innerHTML = `<p class="empty">Chưa có cấu hình thời khóa biểu. Vui lòng mở <a href="/settings">Cài đặt</a> để chọn ${MODE_LABEL[state.mode].toLowerCase()} trước.</p>`;
 }
 
 function uniqueSorted(values, rankFn) {
@@ -355,11 +378,14 @@ function uniqueSorted(values, rankFn) {
 
 function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. Hãy nhập Excel hoặc đổi bộ lọc.") {
   const board = $("board");
+  if (!board) return;
+
   const lessons = state.view === "day"
     ? state.lessons.filter((lesson) => lesson.thu === state.day)
     : state.lessons;
   if (!lessons.length) {
-    $("legend").innerHTML = "";
+    const legend = $("legend");
+    if (legend) legend.innerHTML = "";
     board.innerHTML = `<p class="empty">${escapeHtml(emptyMessage)}</p>`;
     return;
   }
@@ -379,16 +405,16 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
   }
 
   const subjects = uniqueSorted(lessons.map((l) => l.mon_hoc), (v) => v.localeCompare(v, "vi"));
-  $("legend").innerHTML = subjects
-    .map((s) => `<span class="chip" style="border-color:${colorFor(s)};color:${colorFor(s)}">${escapeHtml(s)}</span>`)
-    .join("");
+  const legend = $("legend");
+  if (legend) {
+    legend.innerHTML = subjects
+      .map((s) => `<span class="chip" style="border-color:${colorFor(s)};color:${colorFor(s)}">${escapeHtml(s)}</span>`)
+      .join("");
+  }
 
   if (state.view === "day") {
     const dayName = state.day || days[0] || "";
-    const slots = uniqueSorted(
-      lessons.map((lesson) => lesson.tiet),
-      periodRank
-    );
+    const slots = uniqueSorted(lessons.map((lesson) => lesson.tiet), periodRank);
 
     const body = slots
       .map((slot) => {
@@ -474,73 +500,87 @@ function card(lesson) {
   </article>`;
 }
 
-$("modes").addEventListener("click", (e) => {
-  const btn = e.target.closest("button");
-  if (!btn) return;
-  saveFilters();
-  state.mode = btn.dataset.mode;
-  syncModeButtons();
-  updateEntitySelect();
-  loadLessons();
-});
-
-$("view-controls").addEventListener("click", (e) => {
-  const button = e.target.closest("[data-view]");
-  if (!button) return;
-  state.view = button.dataset.view;
-  saveFilters();
-  syncViewControls();
-  renderBoard();
-});
-
-$("entity-control").addEventListener("change", loadLessons);
-$("entity-control").addEventListener("input", (e) => {
-  if (e.target.id !== "entity") return;
-  clearTimeout(e.target._t);
-  e.target._t = setTimeout(loadLessons, 220);
-});
-$("buoi").addEventListener("change", loadLessons);
-$("day-buttons").addEventListener("click", (e) => {
-  const button = e.target.closest("[data-day]");
-  if (!button) return;
-  state.day = button.dataset.day;
-  saveFilters();
-  syncViewControls();
-  renderBoard();
-});
-$("q").addEventListener("input", () => {
-  clearTimeout($("q")._t);
-  $("q")._t = setTimeout(loadLessons, 220);
-});
-
-$("file").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (!file) return;
-  const body = new FormData();
-  body.append("file", file);
-  try {
-    const result = await fetchJSON("/api/import", { method: "POST", body });
-    showFlash(result.message);
-    await loadStats();
-    await loadFilters();
-    await loadLessons();
-  } catch (err) {
-    showFlash(err.message, true);
-  }
-});
-
-$("print").addEventListener("click", () => window.print());
-
-$("toggle-content").addEventListener("click", () => {
-  setSecondaryContentHidden($("toggle-content").matches("[aria-expanded='true']"));
-});
-
-try {
-  setSecondaryContentHidden(localStorage.getItem(SECONDARY_CONTENT_STORAGE_KEY) === "true");
-} catch (_err) {
-  setSecondaryContentHidden(false);
+const modesEl = $("modes");
+if (modesEl) {
+  modesEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    saveFilters();
+    state.mode = btn.dataset.mode;
+    syncModeButtons();
+    updateEntitySelect();
+    loadLessons();
+  });
 }
+
+const viewControlsEl = $("view-controls");
+if (viewControlsEl) {
+  viewControlsEl.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-view]");
+    if (!button) return;
+    state.view = button.dataset.view;
+    saveFilters();
+    syncViewControls();
+    renderBoard();
+  });
+}
+
+const entityControl = $("entity-control");
+if (entityControl) {
+  entityControl.addEventListener("change", loadLessons);
+  entityControl.addEventListener("input", (e) => {
+    if (e.target.id !== "entity") return;
+    clearTimeout(e.target._t);
+    e.target._t = setTimeout(loadLessons, 220);
+  });
+}
+
+const buoiEl = $("buoi");
+if (buoiEl) buoiEl.addEventListener("change", loadLessons);
+
+const dayButtons = $("day-buttons");
+if (dayButtons) {
+  dayButtons.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-day]");
+    if (!button) return;
+    state.view = "day";
+    state.day = button.dataset.day;
+    saveFilters();
+    syncViewControls();
+    renderBoard();
+  });
+}
+
+const searchEl = $("q");
+if (searchEl) {
+  searchEl.addEventListener("input", () => {
+    clearTimeout(searchEl._t);
+    searchEl._t = setTimeout(loadLessons, 220);
+  });
+}
+
+const fileEl = $("file");
+if (fileEl) {
+  fileEl.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const result = await fetchJSON("/api/import", { method: "POST", body });
+      showFlash(result.message);
+      await loadStats();
+      await loadFilters();
+      await loadLessons();
+    } catch (err) {
+      showFlash(err.message, true);
+    }
+  });
+}
+
+const printBtn = $("print");
+if (printBtn) printBtn.addEventListener("click", () => window.print());
 
 (async function init() {
   try {

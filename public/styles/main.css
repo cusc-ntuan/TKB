@@ -52,7 +52,7 @@ body {
 }
 
 .top-actions { display: flex; gap: 10px; }
-.upload, #print, #toggle-content, .settings-link, .back-link {
+.upload, #print, .settings-link, .back-link {
   border: 0; border-radius: 7px; padding: 10px 16px;
   font: inherit; font-weight: 600; cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -60,8 +60,7 @@ body {
 .upload { background: var(--accent-2); color: #fff; }
 #print { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
 .settings-link, .back-link { background: var(--ink); color: #a9e8de; text-decoration: none; }
-.upload:hover, #print:hover, #toggle-content:hover, .settings-link:hover, .back-link:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
-#toggle-content { background: rgba(255, 255, 255, 0.72); color: var(--accent); border: 1px solid var(--accent); }
+.upload:hover, #print:hover, .settings-link:hover, .back-link:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
 
 .stats {
   display: grid;
@@ -122,7 +121,7 @@ body {
 .view-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   margin: 10px auto 0;
   padding: 0 2px;

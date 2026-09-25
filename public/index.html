@@ -24,38 +24,12 @@
       </div>
     </div>
   </header>
-  <section class="stats" id="stats" data-secondary-content></section>
   <p class="flash" id="flash" data-secondary-content></p>
-  <section class="controls" data-secondary-content>
-    <div class="modes" id="modes">
-      <button type="button" data-mode="lop" class="active">Theo lớp</button>
-      <button type="button" data-mode="giao_vien">Theo giáo viên</button>
-    </div>
-    <div class="filters">
-      <label>
-        <span id="entity-label">Lớp</span>
-        <div id="entity-control">
-          <select id="entity"></select>
-        </div>
-      </label>
-      <label>
-        <span>Buổi</span>
-        <select id="buoi">
-          <option value="">Cả ngày</option>
-        </select>
-      </label>
-      <label class="search">
-        <span>Tìm kiếm</span>
-        <input id="q" type="search" placeholder="Môn, GV, phòng, ghi chú..." />
-      </label>
-    </div>
-  </section>
   <section class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
     <div class="view-switch">
-      <button type="button" data-view="week" class="active">Theo tuần</button>
-      <button type="button" data-view="day">Theo ngày</button>
+      <button type="button" data-view="week" class="active">Xem cả tuần</button>
     </div>
-    <div class="day-buttons" id="day-control" hidden>
+    <div class="day-buttons" id="day-control">
       <div id="day-buttons" class="day-list" role="group" aria-label="Chọn ngày">
         <button type="button" data-day="Thứ 2">T2</button>
         <button type="button" data-day="Thứ 3">T3</button>
@@ -80,7 +54,6 @@
         <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden />
         <span>Nhập Excel</span>
       </label>
-      <button id="toggle-content" type="button" aria-expanded="true">Ẩn</button>
       <button id="print" type="button">In</button>
       <a class="settings-link" href="/settings" aria-label="Mở cài đặt">Cài đặt</a>
     </div>
