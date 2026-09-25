@@ -16,6 +16,8 @@ function registerAnalyticsRoutes(app) {
           totalVisitors: debug.totalVisitors,
           reason: debug.reason,
           status: debug.status,
+          since: debug.since,
+          until: debug.until
         });
         return;
       }
