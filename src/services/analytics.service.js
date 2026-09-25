@@ -157,11 +157,11 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   }
 
   const now = new Date();
-  now.setDate(now.getDate() + 1);
+//  now.setDate(now.getDate() + 1);
   const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
+  todayStart.setUTCHours(0, 0, 0, 0);
   const todayEnd = new Date(now);
-  todayEnd.setHours(23, 59, 59, 999);
+  todayEnd.setUTCHours(23, 59, 59, 999);
 
   const safeEnv = { ...env, VERCEL_TEAM_ID: teamId };
   const todayQuery = fetchVercelAnalyticsRange(safeEnv, todayStart.toISOString(), todayEnd.toISOString());
@@ -182,7 +182,7 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
       httpStatus: null,
     };
   }
-  
+
   if (todayResult.ok && totalResult.ok) {
     return {
       ok: true,
