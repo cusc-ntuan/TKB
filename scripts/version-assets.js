@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const indexPath = path.join(__dirname, '..', 'public', 'index.html');
+const publicDir = path.join(__dirname, '..', 'public');
+const htmlPaths = ['index.html', 'settings.html'].map((file) => path.join(publicDir, file));
 const now = new Date();
 const fallbackVersion = [
   String(now.getFullYear()),
@@ -12,12 +13,14 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12)
   || process.env.VERCEL_DEPLOYMENT_ID
   || fallbackVersion;
 
-const source = fs.readFileSync(indexPath, 'utf8');
-const updated = source.replace(/([?&]v=)[^"&]+/g, `$1${version}`);
+for (const htmlPath of htmlPaths) {
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  const updated = source.replace(/([?&]v=)[^"&]+/g, `$1${version}`);
 
-if (updated === source) {
-  throw new Error('Không tìm thấy asset version trong public/index.html');
+  if (updated === source) {
+    throw new Error(`Không tìm thấy asset version trong ${path.relative(publicDir, htmlPath)}`);
+  }
+
+  fs.writeFileSync(htmlPath, updated);
 }
-
-fs.writeFileSync(indexPath, updated);
 console.log(`Asset version: ${version}`);
