@@ -1,11 +1,11 @@
 :root {
   --ink: #172a3a;
-  --muted: #687987;
+  --muted: #536875;
   --paper: #edf3f3;
   --card: rgba(255, 255, 255, 0.88);
   --line: rgba(23, 42, 58, 0.12);
   --accent: #087f78;
-  --accent-2: #e26d4f;
+  --accent-2: #a8422a;
   --shadow: 0 16px 40px rgba(23, 42, 58, 0.1);
 }
 
