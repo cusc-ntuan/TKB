@@ -17,10 +17,18 @@ test("filters lessons by class", () => {
   assert.ok(lessons.every((lesson) => lesson.lop === "10A"));
 });
 
+test("filters lessons by student name", () => {
+  const lessons = listLessons({ ho_va_ten: "Đặng Như An An" });
+
+  assert.ok(lessons.length > 0);
+  assert.ok(lessons.every((lesson) => lesson.ho_va_ten === "Đặng Như An An"));
+});
+
 test("returns filter values for the frontend", () => {
   const availableFilters = filters();
 
   assert.ok(availableFilters.lop.length > 0);
   assert.ok(availableFilters.giao_vien.length > 0);
+  assert.ok(availableFilters.ho_va_ten.includes("Đặng Như An An"));
   assert.ok(availableFilters.buoi.includes("Sáng"));
 });

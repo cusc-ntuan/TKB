@@ -157,7 +157,6 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   }
 
   const now = new Date();
-//  now.setDate(now.getDate() + 1);
   const todayStart = new Date(now);
   todayStart.setHours(0, 0, 0, 0);
   now.setDate(now.getDate() + 1);

@@ -75,6 +75,7 @@ function listLessons(filters = {}) {
   const cacheKey = JSON.stringify({
     lop: filters.lop || "",
     giao_vien: filters.giao_vien || "",
+    ho_va_ten: filters.ho_va_ten || "",
     thu: filters.thu || "",
     buoi: filters.buoi || "",
     mon_hoc: filters.mon_hoc || "",
@@ -85,7 +86,7 @@ function listLessons(filters = {}) {
   const where = [];
   const params = {};
 
-  for (const key of ["lop", "giao_vien", "thu", "buoi", "mon_hoc"]) {
+  for (const key of ["lop", "giao_vien", "ho_va_ten", "thu", "buoi", "mon_hoc"]) {
     if (filters[key]) {
       where.push(`${key} = @${key}`);
       params[key] = filters[key];
@@ -128,6 +129,7 @@ function stats() {
     total: row.total,
     lop: distinct("lop").length,
     giao_vien: distinct("giao_vien").length,
+    ho_va_ten: distinct("ho_va_ten").length,
   };
   return statsCache;
 }
@@ -137,6 +139,7 @@ function filters() {
   filtersCache = {
     lop: distinct("lop"),
     giao_vien: distinct("giao_vien"),
+    ho_va_ten: distinct("ho_va_ten"),
     thu: distinct("thu"),
     buoi: distinct("buoi"),
     mon_hoc: distinct("mon_hoc"),

@@ -2,6 +2,7 @@ const DAY_ORDER = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ
 const MODE_LABEL = {
   lop: "Lớp",
   giao_vien: "Giáo viên",
+  ho_va_ten: "Học sinh",
 };
 
 const PALETTE = [
@@ -136,6 +137,14 @@ function saveFilters() {
   try {
     localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
   } catch (_err) {}
+  updateScheduleTitle();
+}
+
+function updateScheduleTitle() {
+  const title = $("schedule-title");
+  if (!title) return;
+  const entity = savedFilters.entityByMode?.[state.mode]?.trim();
+  title.textContent = entity ? `Thời khóa biểu của ${MODE_LABEL[state.mode].toLowerCase()} ${entity}` : "Thời khóa biểu";
 }
 
 function syncModeButtons() {
@@ -294,6 +303,7 @@ async function updateAnalytics() {
 
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
+  updateScheduleTitle();
   const buoiEl = $("buoi");
   if (buoiEl) {
     fillSelect(buoiEl, state.filters.buoi, "Cả ngày");
@@ -319,6 +329,16 @@ async function loadFilters() {
   syncModeButtons();
   syncViewControls();
 }
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== FILTER_STORAGE_KEY || !event.newValue) return;
+  try {
+    const updatedFilters = JSON.parse(event.newValue);
+    state.mode = MODE_LABEL[updatedFilters.mode] ? updatedFilters.mode : state.mode;
+    Object.assign(savedFilters, updatedFilters);
+    updateScheduleTitle();
+  } catch (_err) {}
+});
 
 function updateEntitySelect() {
   const entityEl = $("entity");
@@ -488,6 +508,7 @@ function card(lesson) {
   const extra = {
     lop: `${lesson.giao_vien}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
     giao_vien: `${lesson.lop}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
+    ho_va_ten: `${lesson.lop} · ${lesson.giao_vien}`,
   }[state.mode];
 
   const note = lesson.ghi_chu ? `<p>${escapeHtml(lesson.ghi_chu)}</p>` : "";

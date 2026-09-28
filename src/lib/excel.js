@@ -44,6 +44,51 @@ function cell(row, header) {
   return String(value).trim();
 }
 
+function addMissingQpanLessons(rows, workbook) {
+  const classLessons = workbook.SheetNames
+    .flatMap((sheetName) => parseClassMatrix(workbook.Sheets[sheetName]) || [])
+    .filter((lesson) => lesson.mon_hoc === "QPAN" && lesson.giao_vien === "Sáu.TV");
+  if (!classLessons.length) return rows;
+
+  const studentsByClass = new Map();
+  const existingLessons = new Set();
+  const lessonKey = (lesson) => [
+    lesson.ho_va_ten,
+    lesson.lop,
+    lesson.thu,
+    lesson.buoi,
+    lesson.tiet,
+    lesson.mon_hoc,
+    lesson.giao_vien,
+  ].join("\u0000");
+
+  for (const row of rows) {
+    if (!row.ho_va_ten || !row.lop) continue;
+    if (!studentsByClass.has(row.lop)) studentsByClass.set(row.lop, new Set());
+    studentsByClass.get(row.lop).add(row.ho_va_ten);
+    existingLessons.add(lessonKey(row));
+  }
+
+  for (const lesson of classLessons) {
+    const period = /^\d+$/.test(lesson.tiet) ? `Tiết ${lesson.tiet}` : lesson.tiet;
+    for (const student of studentsByClass.get(lesson.lop) || []) {
+      const row = {
+        ...lesson,
+        ho_va_ten: student,
+        tiet: period,
+        phong_hoc: lesson.lop,
+        loai_tiet: "Chính khóa",
+      };
+      const key = lessonKey(row);
+      if (existingLessons.has(key)) continue;
+      rows.push(row);
+      existingLessons.add(key);
+    }
+  }
+
+  return rows;
+}
+
 function parseClassMatrix(sheet) {
   const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
   const headerIndex = matrix.findIndex((row) => {
@@ -97,21 +142,36 @@ function parseClassMatrix(sheet) {
 
 function parseExcelBuffer(buffer) {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
-  for (const sheetName of workbook.SheetNames) {
-    const matrixRows = parseClassMatrix(workbook.Sheets[sheetName]);
-    if (matrixRows) return matrixRows;
-  }
-
   let rows;
   let mapping;
   for (const sheetName of workbook.SheetNames) {
     const candidateRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
     if (!candidateRows.length) continue;
     const candidateMapping = mapHeaders(Object.keys(candidateRows[0]));
-    if (candidateMapping.ho_va_ten || candidateMapping.lop) {
+    if (candidateMapping.ho_va_ten && candidateMapping.lop && candidateMapping.thu && candidateMapping.tiet) {
       rows = candidateRows;
       mapping = candidateMapping;
       break;
+    }
+  }
+
+  if (!rows) {
+    for (const sheetName of workbook.SheetNames) {
+      const matrixRows = parseClassMatrix(workbook.Sheets[sheetName]);
+      if (matrixRows) return matrixRows;
+    }
+  }
+
+  if (!rows) {
+    for (const sheetName of workbook.SheetNames) {
+      const candidateRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+      if (!candidateRows.length) continue;
+      const candidateMapping = mapHeaders(Object.keys(candidateRows[0]));
+      if (candidateMapping.ho_va_ten || candidateMapping.lop) {
+        rows = candidateRows;
+        mapping = candidateMapping;
+        break;
+      }
     }
   }
 
@@ -128,7 +188,7 @@ function parseExcelBuffer(buffer) {
     if (mapping.ho_va_ten) row[mapping.ho_va_ten] = name;
   }
 
-  return rows.map((row) => ({
+  const parsedRows = rows.map((row) => ({
     ho_va_ten: cell(row, mapping.ho_va_ten),
     lop: cell(row, mapping.lop),
     thu: cell(row, mapping.thu),
@@ -140,6 +200,7 @@ function parseExcelBuffer(buffer) {
     loai_tiet: cell(row, mapping.loai_tiet),
     ghi_chu: cell(row, mapping.ghi_chu),
   }));
+  return addMissingQpanLessons(parsedRows, workbook);
 }
 
 module.exports = { parseExcelBuffer };

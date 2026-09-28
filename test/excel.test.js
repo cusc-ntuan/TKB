@@ -7,17 +7,17 @@ const { parseExcelBuffer } = require("../src/lib/excel");
 test("parses the bundled workbook data sheet", () => {
   const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
 
-  assert.equal(rows.length, 1248);
+  assert.equal(rows.length, 27184);
   assert.deepEqual(rows[0], {
-    ho_va_ten: "",
+    ho_va_ten: "Đặng Như An An",
     lop: "10A",
     thu: "Thứ 2",
     buoi: "Sáng",
-    tiet: "1",
+    tiet: "Tiết 1",
     mon_hoc: "SHĐT",
-    phong_hoc: "",
+    phong_hoc: "10A",
     giao_vien: "Uyên.NTT",
-    loai_tiet: "",
+    loai_tiet: "Chính khóa",
     ghi_chu: "",
   });
 });
@@ -45,4 +45,23 @@ test("selects a valid data sheet instead of relying on sheet order", () => {
     loai_tiet: "",
     ghi_chu: "",
   });
+});
+
+test("fills down student names in the bundled student timetable", () => {
+  const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+
+  assert.equal(rows[1].ho_va_ten, "Đặng Như An An");
+  assert.equal(rows[1].mon_hoc, "GDĐP");
+});
+
+test("adds missing QPAN lessons from the class matrix to every student", () => {
+  const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+  const studentsInClass = new Set(rows.filter((row) => row.lop === "10A").map((row) => row.ho_va_ten));
+  const qpanLessons = rows.filter((row) =>
+    row.lop === "10A" && row.thu === "Thứ 4" && row.buoi === "Sáng" &&
+    row.tiet === "Tiết 5" && row.mon_hoc === "QPAN" && row.giao_vien === "Sáu.TV"
+  );
+
+  assert.equal(qpanLessons.length, studentsInClass.size);
+  assert.ok(qpanLessons.every((row) => row.phong_hoc === "10A" && row.loai_tiet === "Chính khóa"));
 });

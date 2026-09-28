@@ -27,7 +27,7 @@ Chạy kiểm thử bằng `npm test`.
 
 ## Sử dụng
 
-- Chọn chế độ xem theo lớp hoặc giáo viên.
+- Chọn chế độ xem theo lớp, giáo viên hoặc học sinh trong phần cài đặt.
 - Có thể lọc thêm theo buổi hoặc tìm kiếm theo môn học, giáo viên, phòng và ghi chú.
 - Nhấn **Nhập Excel** để thay toàn bộ dữ liệu hiện có trong SQLite.
 - Có thể bật thông báo cho lịch ngày mai hoặc buổi chiều hôm nay, chọn giờ gửi và cấp quyền thông báo cho trình duyệt. Ứng dụng cần được mở tại thời điểm đã chọn.
@@ -38,11 +38,12 @@ Footer hiển thị số phiên đang trực tuyến dựa trên heartbeat mỗi
 
 ## File Excel
 
-Một sheet có các cột thời khóa biểu cần thiết (thứ tự không bắt buộc). Ứng dụng sẽ chọn sheet đầu tiên có cột `Họ và Tên` hoặc `Lớp`:
+Workbook có thể chứa sheet lịch chi tiết theo học sinh hoặc sheet ma trận theo lớp. Ứng dụng ưu tiên sheet có đủ `Họ và Tên`, `Lớp`, `Thứ` và `Tiết`; nếu không có, ứng dụng sẽ đọc sheet ma trận `Thứ`/`Buổi`/`Tiết`:
 
 | Cột | Ý nghĩa |
 | --- | --- |
 | Lớp | Lớp |
+| Họ và Tên | Học sinh / người học |
 | Thứ | Thứ 2 … Thứ 7 |
 | Buổi | Sáng / Chiều |
 | Tiết | Số tiết |
