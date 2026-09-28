@@ -654,10 +654,12 @@ if (pullRefreshEl) {
 (async function init() {
   try {
     showFlash("Đang tải dữ liệu…");
-    await updatePresence();
-    await updateAnalytics();
-    await loadStats();
-    await loadFilters();
+    await Promise.all([
+      updatePresence(),
+      updateAnalytics(),
+      loadStats(),
+      loadFilters(),
+    ]);
     await loadLessons();
     scheduleNotifications();
     showFlash("");
