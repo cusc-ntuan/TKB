@@ -44,6 +44,14 @@ function cell(row, header) {
   return String(value).trim();
 }
 
+function removeRepeatedFinalNameWord(value) {
+  const words = String(value ?? "").trim().split(/\s+/);
+  if (words.length > 1 && words.at(-1).toLocaleLowerCase("vi") === words.at(-2).toLocaleLowerCase("vi")) {
+    words.pop();
+  }
+  return words.join(" ");
+}
+
 function addMissingQpanLessons(rows, workbook) {
   const classLessons = workbook.SheetNames
     .flatMap((sheetName) => parseClassMatrix(workbook.Sheets[sheetName]) || [])
@@ -189,7 +197,7 @@ function parseExcelBuffer(buffer) {
   }
 
   const parsedRows = rows.map((row) => ({
-    ho_va_ten: cell(row, mapping.ho_va_ten),
+    ho_va_ten: removeRepeatedFinalNameWord(cell(row, mapping.ho_va_ten)),
     lop: cell(row, mapping.lop),
     thu: cell(row, mapping.thu),
     buoi: cell(row, mapping.buoi),

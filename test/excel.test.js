@@ -9,7 +9,7 @@ test("parses the bundled workbook data sheet", () => {
 
   assert.equal(rows.length, 27184);
   assert.deepEqual(rows[0], {
-    ho_va_ten: "Đặng Như An An",
+    ho_va_ten: "Đặng Như An",
     lop: "10A",
     thu: "Thứ 2",
     buoi: "Sáng",
@@ -50,7 +50,7 @@ test("selects a valid data sheet instead of relying on sheet order", () => {
 test("fills down student names in the bundled student timetable", () => {
   const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
 
-  assert.equal(rows[1].ho_va_ten, "Đặng Như An An");
+  assert.equal(rows[1].ho_va_ten, "Đặng Như An");
   assert.equal(rows[1].mon_hoc, "GDĐP");
 });
 
