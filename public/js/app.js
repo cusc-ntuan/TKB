@@ -144,7 +144,9 @@ function updateScheduleTitle() {
   const title = $("schedule-title");
   if (!title) return;
   const entity = savedFilters.entityByMode?.[state.mode]?.trim();
-  title.textContent = entity ? `Thời khóa biểu của ${MODE_LABEL[state.mode].toLowerCase()} ${entity}` : "Thời khóa biểu";
+  title.textContent = entity
+    ? `Thời khóa biểu của ${MODE_LABEL[state.mode].toLowerCase()} ${entity}`
+    : "Thời khóa biểu THPT Chuyên Lý Tự Trọng";
 }
 
 function syncModeButtons() {

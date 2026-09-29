@@ -238,6 +238,25 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px r
 
 main { display: flex; flex-direction: column; }
 
+.site-intro {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.site-intro h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.site-intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
 .board {
   overflow: auto;
   background: var(--card);
@@ -412,7 +431,7 @@ footer {
 }
 
 @media print {
-  .top, .top-actions, .controls, .stats, footer, .bg, .legend { display: none !important; }
+  .top, .top-actions, .controls, .stats, footer, .bg, .legend, .site-intro { display: none !important; }
   .session-title > div > p { display: none !important; }
   .lesson > p:last-of-type { display: none !important; }
   body { background: #fff; }

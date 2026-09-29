@@ -3,9 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thời khóa biểu | THPT Chuyên Lý Tự Trọng - Cần Thơ</title>
+  <title>Thời khóa biểu THPT Chuyên Lý Tự Trọng Cần Thơ | TKB LTT</title>
   <meta name="theme-color" content="#172a3a" />
-  <meta name="description" content="Thời khóa biểu (TKB) Trường THPT Chuyên Lý Tự Trọng - Cần Thơ: tra cứu lịch học theo lớp, giáo viên, học sinh; xem lịch tuần, buổi học và phòng học." />
+  <meta name="description" content="Tra cứu thời khóa biểu (TKB) Trường THPT Chuyên Lý Tự Trọng, Cần Thơ: lịch học theo lớp, giáo viên, học sinh; xem cả tuần, buổi sáng/chiều và phòng học. Áp dụng từ 28/09/2026." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="googlebot" content="index, follow" />
+  <meta name="author" content="THPT Chuyên Lý Tự Trọng - Cần Thơ" />
+  <link rel="canonical" href="https://tkb-ltt.vercel.app/" />
+  <link rel="alternate" hreflang="vi" href="https://tkb-ltt.vercel.app/" />
+  <link rel="alternate" hreflang="x-default" href="https://tkb-ltt.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:site_name" content="TKB Chuyên Lý Tự Trọng" />
+  <meta property="og:url" content="https://tkb-ltt.vercel.app/" />
+  <meta property="og:title" content="Thời khóa biểu THPT Chuyên Lý Tự Trọng Cần Thơ" />
+  <meta property="og:description" content="Xem TKB theo lớp, giáo viên hoặc học sinh. Trường THPT Chuyên Lý Tự Trọng, Cần Thơ." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Thời khóa biểu THPT Chuyên Lý Tự Trọng Cần Thơ" />
+  <meta name="twitter:description" content="Tra cứu lịch học TKB LTT Cần Thơ theo lớp, giáo viên và học sinh." />
   <link rel="preload" href="/api/filters" as="fetch" crossorigin="anonymous" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
@@ -14,6 +29,46 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://tkb-ltt.vercel.app/#website",
+        "url": "https://tkb-ltt.vercel.app/",
+        "name": "Thời khóa biểu THPT Chuyên Lý Tự Trọng Cần Thơ",
+        "alternateName": ["TKB LTT", "TKB Chuyên Lý Tự Trọng", "Thời khóa biểu Lý Tự Trọng"],
+        "inLanguage": "vi-VN",
+        "description": "Tra cứu thời khóa biểu Trường THPT Chuyên Lý Tự Trọng, Cần Thơ theo lớp, giáo viên và học sinh.",
+        "publisher": { "@id": "https://tkb-ltt.vercel.app/#school" }
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://tkb-ltt.vercel.app/#app",
+        "name": "TKB LTT",
+        "url": "https://tkb-ltt.vercel.app/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "vi-VN",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" }
+      },
+      {
+        "@type": "EducationalOrganization",
+        "@id": "https://tkb-ltt.vercel.app/#school",
+        "name": "Trường THPT Chuyên Lý Tự Trọng",
+        "alternateName": "Chuyên Lý Tự Trọng Cần Thơ",
+        "url": "https://tkb-ltt.vercel.app/",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Cần Thơ",
+          "addressRegion": "Cần Thơ",
+          "addressCountry": "VN"
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div class="bg"></div>
@@ -21,7 +76,7 @@
     <div class="brand">
       <span class="mark">TKB</span>
       <div>
-        <h1 id="schedule-title">Thời khóa biểu</h1>
+        <h1 id="schedule-title">Thời khóa biểu THPT Chuyên Lý Tự Trọng · Cần Thơ</h1>
         <p>Áp dụng từ 28/09/2026</p>
       </div>
     </div>
@@ -45,6 +100,10 @@
   </section>
 
   <main>
+    <section class="site-intro" aria-labelledby="intro-title">
+      <h2 id="intro-title">Tra cứu thời khóa biểu online</h2>
+      <p>Xem lịch học Trường THPT Chuyên Lý Tự Trọng (Cần Thơ) theo lớp, giáo viên hoặc học sinh: tiết học, buổi sáng/chiều, phòng học và ghi chú trong tuần.</p>
+    </section>
     <div class="legend" id="legend"></div>
     <div class="board" id="board">
       <p class="empty">Vui lòng chọn lớp để xem thời khóa biểu.</p>
@@ -61,7 +120,7 @@
       <button id="print" type="button">In</button>
       <a class="settings-link" href="/settings" aria-label="Mở cài đặt">Cài đặt</a>
     </div>
-    <span>Thời khóa biểu được tạo cho Nguyễn Nam<br>Lớp Chuyên Tin Khoá 37.</span>
+    <span>Thời khóa biểu THPT Chuyên Lý Tự Trọng, Cần Thơ. Tạo cho Nguyễn Nam, lớp Chuyên Tin Khoá 37.</span>
     <div class="footer-stats">
       <span class="views">Hôm nay: <b id="today-viewers">—</b> / Tổng: <b id="total-viewers">—</b></span>
       <span class="online"><i></i><b id="online-count">0</b> đang trực tuyến</span>

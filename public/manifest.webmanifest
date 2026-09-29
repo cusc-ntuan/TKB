@@ -1,7 +1,7 @@
 {
-  "name": "Thời khóa biểu",
-  "short_name": "TKB",
-  "description": "Xem và tra cứu thời khóa biểu.",
+  "name": "Thời khóa biểu THPT Chuyên Lý Tự Trọng",
+  "short_name": "TKB LTT",
+  "description": "Tra cứu thời khóa biểu Trường THPT Chuyên Lý Tự Trọng, Cần Thơ.",
   "lang": "vi",
   "start_url": "/",
   "scope": "/",
