@@ -10,4 +10,4 @@ Allow: /google72b42aab15790f74.html
 Disallow: /api/
 Disallow: /settings
 
-Sitemap: https://tkb-ltt.vercel.app/sitemap.xml
+Sitemap: https://xemtkb.io.vn/sitemap.xml
