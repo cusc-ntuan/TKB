@@ -137,19 +137,27 @@ function saveFilters() {
   try {
     localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
   } catch (_err) {}
-  updateScheduleTitle();
 }
 
-function updateScheduleTitle() {
-  const title = $("schedule-title");
-  if (!title) return;
-  const entity = savedFilters.entityByMode?.[state.mode]?.trim();
-  title.textContent = entity
-    ? `Thời khóa biểu của ${MODE_LABEL[state.mode].toLowerCase()} ${entity}`
-    : "Thời khóa biểu THPT Chuyên Lý Tự Trọng";
+function ensureSelectedModeAvailable() {
+  if (state.filters?.ho_va_ten?.length || state.mode !== "ho_va_ten") return;
+  state.mode = "lop";
+  savedFilters.mode = state.mode;
+  savedFilters.entityByMode = savedFilters.entityByMode || {};
+  const classes = state.filters?.lop || [];
+  savedFilters.entityByMode.lop = classes[0] || "";
+  try {
+    localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
+  } catch (_err) {}
 }
 
 function syncModeButtons() {
+  const modeSelect = $("mode-select");
+  if (modeSelect) {
+    modeSelect.value = state.mode;
+    return;
+  }
+
   const modeRoot = $("modes");
   if (!modeRoot) return;
   for (const button of modeRoot.querySelectorAll("button")) {
@@ -305,13 +313,20 @@ async function updateAnalytics() {
 
 async function loadFilters() {
   state.filters = await fetchJSON("/api/filters");
-  updateScheduleTitle();
+  ensureSelectedModeAvailable();
+  const studentModeOption = $("mode-select")?.querySelector('option[value="ho_va_ten"]');
+  const hasStudents = (state.filters.ho_va_ten || []).length > 0;
+  if (studentModeOption) {
+    studentModeOption.hidden = !hasStudents;
+    studentModeOption.disabled = !hasStudents;
+  }
   const buoiEl = $("buoi");
   if (buoiEl) {
     fillSelect(buoiEl, state.filters.buoi, "Cả ngày");
   }
   state.day = defaultDay();
 
+  updateEntitySelect();
   const entityEl = $("entity");
   if (!entityEl) {
     syncModeButtons();
@@ -319,7 +334,6 @@ async function loadFilters() {
     return;
   }
 
-  updateEntitySelect();
   const savedEntity = savedFilters.entityByMode?.[state.mode] || "";
   const entityValues = state.filters[state.mode] || [];
   if (entityEl.tagName === "INPUT" || entityValues.includes(savedEntity)) {
@@ -338,25 +352,42 @@ window.addEventListener("storage", (event) => {
     const updatedFilters = JSON.parse(event.newValue);
     state.mode = MODE_LABEL[updatedFilters.mode] ? updatedFilters.mode : state.mode;
     Object.assign(savedFilters, updatedFilters);
-    updateScheduleTitle();
+    ensureSelectedModeAvailable();
   } catch (_err) {}
 });
 
 function updateEntitySelect() {
-  const entityEl = $("entity");
-  if (!entityEl) return;
-
-  const entityLabel = $("entity-label");
-  if (entityLabel) entityLabel.textContent = MODE_LABEL[state.mode];
   const control = $("entity-control");
-  const current = savedFilters.entityByMode?.[state.mode] || entityEl.value || "";
-  if (entityEl.tagName !== "SELECT") {
-    control.innerHTML = `<select id="entity"></select>`;
-  }
+  if (!control) return;
+  control.setAttribute("aria-label", MODE_LABEL[state.mode]);
 
   const values = state.filters?.[state.mode] || [];
-  fillSelect($("entity"), values, `Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()}`);
-  $("entity").value = values.includes(current) ? current : "";
+  const current = savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
+  const defaultValue = values.includes(current) ? current : (values[0] || "");
+
+  if (!savedFilters.entityByMode) savedFilters.entityByMode = {};
+  if (defaultValue && !savedFilters.entityByMode[state.mode]) {
+    savedFilters.entityByMode[state.mode] = defaultValue;
+  }
+
+  if (state.mode === "ho_va_ten") {
+    control.innerHTML = `<input id="entity" type="search" list="student-names" placeholder="Tìm học sinh..." autocomplete="on" />
+      <datalist id="student-names"></datalist>`;
+    const datalist = $("student-names");
+    for (const name of values) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      datalist.append(opt);
+    }
+    const entityEl = $("entity");
+    if (entityEl) entityEl.value = defaultValue;
+    return;
+  }
+
+  control.innerHTML = `<select id="entity"></select>`;
+  const entityEl = $("entity");
+  fillSelect(entityEl, values, `Chọn ${MODE_LABEL[state.mode].toLowerCase()}`);
+  entityEl.value = defaultValue;
 }
 
 async function loadLessons() {
@@ -521,6 +552,17 @@ function card(lesson) {
     ${note}
     ${type}
   </article>`;
+}
+
+const modeSelect = $("mode-select");
+if (modeSelect) {
+  modeSelect.addEventListener("change", (e) => {
+    saveFilters();
+    state.mode = e.target.value;
+    syncModeButtons();
+    updateEntitySelect();
+    loadLessons();
+  });
 }
 
 const modesEl = $("modes");

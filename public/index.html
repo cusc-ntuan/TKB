@@ -76,34 +76,41 @@
     <div class="brand">
       <span class="mark">TKB</span>
       <div>
-        <h1 id="schedule-title">Thời khóa biểu THPT Chuyên Lý Tự Trọng · Cần Thơ</h1>
+        <h1 id="intro-title">Tra cứu thời khóa biểu</h1>
+        <p>THPT Chuyên Lý Tự Trọng · Cần Thơ</p>
         <p>Áp dụng từ 05/10/2026</p>
       </div>
     </div>
   </header>
   <p class="pull-refresh" id="pull-refresh" aria-live="polite"></p>
   <p class="flash" id="flash"></p>
-  <section class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
-    <div class="view-switch">
-      <button type="button" data-view="week" class="active">Xem cả tuần</button>
+  <div class="controls">
+    <div class="mode-filter">
+      <select id="mode-select" aria-label="Chế độ xem">
+        <option value="lop">Lớp</option>
+        <option value="giao_vien">Giáo viên</option>
+        <option value="ho_va_ten">Học sinh</option>
+      </select>
+      <div id="entity-control" aria-label="Giá trị lọc"></div>
     </div>
-    <div class="day-buttons" id="day-control">
-      <div id="day-buttons" class="day-list" role="group" aria-label="Chọn ngày">
-        <button type="button" data-day="Thứ 2">T2</button>
-        <button type="button" data-day="Thứ 3">T3</button>
-        <button type="button" data-day="Thứ 4">T4</button>
-        <button type="button" data-day="Thứ 5">T5</button>
-        <button type="button" data-day="Thứ 6">T6</button>
-        <button type="button" data-day="Thứ 7">T7</button>
+    <section class="view-controls" id="view-controls" aria-label="Kiểu hiển thị">
+      <div class="view-switch">
+        <button type="button" data-view="week" class="active">Xem cả tuần</button>
       </div>
-    </div>
-  </section>
+      <div class="day-buttons" id="day-control">
+        <div id="day-buttons" class="day-list" role="group" aria-label="Chọn ngày">
+          <button type="button" data-day="Thứ 2">T2</button>
+          <button type="button" data-day="Thứ 3">T3</button>
+          <button type="button" data-day="Thứ 4">T4</button>
+          <button type="button" data-day="Thứ 5">T5</button>
+          <button type="button" data-day="Thứ 6">T6</button>
+          <button type="button" data-day="Thứ 7">T7</button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <main>
-    <section class="site-intro" aria-labelledby="intro-title">
-      <h2 id="intro-title">Tra cứu thời khóa biểu online</h2>
-      <p>Xem lịch học Trường THPT Chuyên Lý Tự Trọng (Cần Thơ) theo lớp, giáo viên hoặc học sinh: tiết học, buổi sáng/chiều, phòng học và ghi chú trong tuần.</p>
-    </section>
     <div class="legend" id="legend"></div>
     <div class="board" id="board">
       <p class="empty">Vui lòng chọn lớp để xem thời khóa biểu.</p>

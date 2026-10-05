@@ -18,10 +18,16 @@ test("filters lessons by class", () => {
 });
 
 test("filters lessons by student name", () => {
-  const lessons = listLessons({ ho_va_ten: "Đặng Như An An" });
+  const studentName = filters().ho_va_ten[0];
+  const lessons = studentName ? listLessons({ ho_va_ten: studentName }) : [];
 
+  if (!studentName) {
+    assert.equal(stats().ho_va_ten, 0);
+    assert.deepEqual(lessons, []);
+    return;
+  }
   assert.ok(lessons.length > 0);
-  assert.ok(lessons.every((lesson) => lesson.ho_va_ten === "Đặng Như An An"));
+  assert.ok(lessons.every((lesson) => lesson.ho_va_ten === studentName));
 });
 
 test("returns filter values for the frontend", () => {
@@ -29,6 +35,6 @@ test("returns filter values for the frontend", () => {
 
   assert.ok(availableFilters.lop.length > 0);
   assert.ok(availableFilters.giao_vien.length > 0);
-  assert.ok(availableFilters.ho_va_ten.includes("Đặng Như An An"));
+  assert.ok(Array.isArray(availableFilters.ho_va_ten));
   assert.ok(availableFilters.buoi.includes("Sáng"));
 });

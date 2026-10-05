@@ -79,6 +79,18 @@ function updateEntityControl(value) {
 
 function loadFilterForm() {
   const saved = currentFilterSettings();
+  const studentModeOption = $("default-mode").querySelector('option[value="ho_va_ten"]');
+  const hasStudents = (availableFilters.ho_va_ten || []).length > 0;
+  studentModeOption.hidden = !hasStudents;
+  studentModeOption.disabled = !hasStudents;
+
+  if (!hasStudents && saved.mode === "ho_va_ten") {
+    saved.mode = "lop";
+    const classes = availableFilters.lop || [];
+    saved.entityByMode.lop = classes[0] || "";
+    writeStorage(FILTER_STORAGE_KEY, saved);
+  }
+
   $("default-mode").value = saved.mode;
   updateEntityControl(saved.entityByMode[saved.mode] || "");
   fillSelect($("default-buoi"), availableFilters.buoi || [], "Cả ngày");
@@ -134,7 +146,7 @@ async function saveSettings() {
 
   if ($("notify-tomorrow").checked || $("notify-afternoon").checked) {
     const granted = await requestNotificationPermission();
-    if (!granted) return;
+    if (!granted) return false;
   }
   writeStorage(NOTIFICATION_STORAGE_KEY, {
     tomorrow: $("notify-tomorrow").checked,
@@ -143,6 +155,11 @@ async function saveSettings() {
     afternoonTime: $("notify-afternoon-time").value || "11:00",
   });
   $("saved-message").hidden = false;
+  window.location.href = "/";
+}
+
+function cancelSettings() {
+  window.location.href = "/";
 }
 
 function resetSettings() {
@@ -160,6 +177,7 @@ $("default-mode").addEventListener("change", () => {
 });
 $("enable-notifications").addEventListener("click", requestNotificationPermission);
 $("save-settings").addEventListener("click", saveSettings);
+$("cancel-settings").addEventListener("click", cancelSettings);
 $("reset-settings").addEventListener("click", resetSettings);
 
 if ("serviceWorker" in navigator) {
