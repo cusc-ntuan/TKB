@@ -2,12 +2,10 @@ User-agent: *
 Allow: /
 Allow: /google72b42aab15790f74.html
 Disallow: /api/
-Disallow: /settings
 
 User-agent: Googlebot
 Allow: /
 Allow: /google72b42aab15790f74.html
 Disallow: /api/
-Disallow: /settings
 
 Sitemap: https://xemtkb.io.vn/sitemap.xml

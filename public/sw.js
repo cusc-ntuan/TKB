@@ -10,8 +10,6 @@ const APP_SHELL = [
   "/index.html",
   "/styles/main.css",
   "/js/app.js",
-  "/settings.html",
-  "/js/settings.js",
   "/manifest.webmanifest",
   "/icons/icon.svg",
   "/icons/icon-192.svg",

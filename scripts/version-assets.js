@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const publicDir = path.join(__dirname, '..', 'public');
-const htmlPaths = ['index.html', 'settings.html'].map((file) => path.join(publicDir, file));
+const htmlPaths = ['index.html'].map((file) => path.join(publicDir, file));
 const now = new Date();
 const fallbackVersion = [
   String(now.getFullYear()),

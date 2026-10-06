@@ -403,7 +403,7 @@ async function loadLessons() {
 
   if (!entity) {
     state.lessons = [];
-    renderSettingsPrompt();
+    renderFilterPrompt();
     return;
   }
   if (entity) params.set(state.mode, entity);
@@ -413,12 +413,12 @@ async function loadLessons() {
   renderBoard();
 }
 
-function renderSettingsPrompt() {
+function renderFilterPrompt() {
   const board = $("board");
   const legend = $("legend");
   if (legend) legend.innerHTML = "";
   if (!board) return;
-  board.innerHTML = `<p class="empty">Chưa có cấu hình thời khóa biểu. Vui lòng mở <a href="/settings">Cài đặt</a> để chọn ${MODE_LABEL[state.mode].toLowerCase()} trước.</p>`;
+  board.innerHTML = `<p class="empty">Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} ở bộ lọc phía trên để xem thời khóa biểu.</p>`;
 }
 
 function uniqueSorted(values, rankFn) {
