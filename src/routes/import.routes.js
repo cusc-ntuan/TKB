@@ -12,13 +12,13 @@ const upload = multer({
 });
 
 function registerImportRoutes(app) {
-  app.post('/api/import', upload.single('file'), (req, res) => {
+  app.post('/api/import', upload.single('file'), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'Chưa chọn file Excel.' });
       }
 
-      const rows = parseExcelBuffer(req.file.buffer);
+      const rows = await parseExcelBuffer(req.file.buffer);
       const result = replaceAll(rows);
       res.json({
         ...result,

@@ -1,11 +1,30 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
-const XLSX = require("xlsx");
+const ExcelJS = require("exceljs");
 const { parseExcelBuffer } = require("../src/lib/excel");
 
-test("parses the bundled workbook data sheet", () => {
-  const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+async function writeWorkbook(rows, sheetNames) {
+  const workbook = new ExcelJS.Workbook();
+  for (const [sheetName, data] of Object.entries(sheetNames)) {
+    const sheet = workbook.addWorksheet(sheetName);
+    if (Array.isArray(data[0])) {
+      data.forEach((row) => sheet.addRow(row));
+    } else {
+      sheet.addRow(data);
+    }
+  }
+
+  if (rows) {
+    const sheet = workbook.addWorksheet("TKB");
+    rows.forEach((row) => sheet.addRow(row));
+  }
+
+  return workbook.xlsx.writeBuffer();
+}
+
+test("parses the bundled workbook data sheet", async () => {
+  const rows = await parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
 
   assert.ok(rows.length > 0);
   assert.deepEqual(Object.keys(rows[0]), [
@@ -16,16 +35,14 @@ test("parses the bundled workbook data sheet", () => {
   assert.ok(rows[0].thu);
 });
 
-test("selects a valid data sheet instead of relying on sheet order", () => {
-  const workbook = XLSX.utils.book_new();
-  const summary = XLSX.utils.aoa_to_sheet([["Tổng hợp"]]);
-  const data = XLSX.utils.json_to_sheet([
-    { "Họ và Tên": "Nguyễn Văn A", Lớp: "10A1", Thứ: "Thứ 2" },
-  ]);
-  XLSX.utils.book_append_sheet(workbook, summary, "Tổng hợp");
-  XLSX.utils.book_append_sheet(workbook, data, "TKB");
+test("selects a valid data sheet instead of relying on sheet order", async () => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet("Tổng hợp");
+  const dataSheet = workbook.addWorksheet("TKB");
+  dataSheet.addRow(["Họ và Tên", "Lớp", "Thứ"]);
+  dataSheet.addRow(["Nguyễn Văn A", "10A1", "Thứ 2"]);
 
-  const rows = parseExcelBuffer(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+  const rows = await parseExcelBuffer(await workbook.xlsx.writeBuffer());
 
   assert.deepEqual(rows[0], {
     ho_va_ten: "Nguyễn Văn A",
@@ -41,8 +58,8 @@ test("selects a valid data sheet instead of relying on sheet order", () => {
   });
 });
 
-test("fills down student names in the bundled student timetable", () => {
-  const rows = parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+test("fills down student names in the bundled student timetable", async () => {
+  const rows = await parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
   const studentNames = rows.map((row) => row.ho_va_ten).filter(Boolean);
 
   if (!studentNames.length) {
@@ -52,20 +69,19 @@ test("fills down student names in the bundled student timetable", () => {
   assert.ok(studentNames.length > 0);
 });
 
-test("adds missing QPAN lessons from the class matrix to every student", () => {
-  const workbook = XLSX.utils.book_new();
-  const students = XLSX.utils.json_to_sheet([
-    { "Họ và Tên": "Nguyễn Văn A", Lớp: "10A", Thứ: "Thứ 2", Buổi: "Sáng", Tiết: "Tiết 1", "Môn Học": "Toán" },
-    { "Họ và Tên": "Trần Thị B", Lớp: "10A", Thứ: "Thứ 2", Buổi: "Sáng", Tiết: "Tiết 1", "Môn Học": "Toán" },
-  ]);
-  const classes = XLSX.utils.aoa_to_sheet([
-    ["Thứ", "Buổi", "Tiết", "10A"],
-    ["2", "S", 1, "Toán-GV"],
-    ["", "", 2, "QPAN-Sáu.TV"],
-  ]);
-  XLSX.utils.book_append_sheet(workbook, students, "TKB_Theo_Hoc_Sinh");
-  XLSX.utils.book_append_sheet(workbook, classes, "TKB");
-  const rows = parseExcelBuffer(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+test("adds missing QPAN lessons from the class matrix to every student", async () => {
+  const workbook = new ExcelJS.Workbook();
+  const students = workbook.addWorksheet("TKB_Theo_Hoc_Sinh");
+  students.addRow(["Họ và Tên", "Lớp", "Thứ", "Buổi", "Tiết", "Môn Học"]);
+  students.addRow(["Nguyễn Văn A", "10A", "Thứ 2", "Sáng", "Tiết 1", "Toán"]);
+  students.addRow(["Trần Thị B", "10A", "Thứ 2", "Sáng", "Tiết 1", "Toán"]);
+
+  const classes = workbook.addWorksheet("TKB");
+  classes.addRow(["Thứ", "Buổi", "Tiết", "10A"]);
+  classes.addRow(["2", "S", 1, "Toán-GV"]);
+  classes.addRow(["", "", 2, "QPAN-Sáu.TV"]);
+
+  const rows = await parseExcelBuffer(await workbook.xlsx.writeBuffer());
   const studentsInClass = new Set(rows.filter((row) => row.lop === "10A").map((row) => row.ho_va_ten));
   const qpanLessons = rows.filter((row) =>
     row.lop === "10A" && row.thu === "Thứ 2" && row.buoi === "Sáng" &&

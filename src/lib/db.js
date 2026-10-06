@@ -147,17 +147,20 @@ function filters() {
   return filtersCache;
 }
 
-function loadBundledData() {
+async function loadBundledData() {
   const workbookPath = path.join(__dirname, "..", "..", "data", "TKB.xlsx");
   if (!fs.existsSync(workbookPath)) return false;
 
   const { parseExcelBuffer } = require("./excel");
-  replaceAll(parseExcelBuffer(fs.readFileSync(workbookPath)));
+  const rows = await parseExcelBuffer(fs.readFileSync(workbookPath));
+  replaceAll(rows);
   return true;
 }
 
 if (db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {
-  loadBundledData();
+  loadBundledData().catch((error) => {
+    console.error("Không thể nạp dữ liệu bundled:", error);
+  });
 }
 
 module.exports = { db, replaceAll, listLessons, filters, stats, dbPath };

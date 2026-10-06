@@ -1,4 +1,4 @@
-const XLSX = require("xlsx");
+const ExcelJS = require("exceljs");
 
 const FIELD_ALIASES = {
   ho_va_ten: ["ho va ten", "ho_va_ten", "hoten", "ho ten", "ten", "name", "student", "hoc sinh"],
@@ -52,9 +52,39 @@ function removeRepeatedFinalNameWord(value) {
   return words.join(" ");
 }
 
+function sheetToRows(sheet) {
+  const rows = [];
+  if (!sheet) return rows;
+
+  sheet.eachRow({ includeEmpty: true }, (row) => {
+    const values = (row.values || []).slice(1).map((value) => {
+      if (value === null || value === undefined) return "";
+      if (typeof value === "object" && "text" in value) return String(value.text ?? "");
+      return String(value);
+    });
+    rows.push(values);
+  });
+
+  return rows;
+}
+
+function sheetToJson(sheet) {
+  const rows = sheetToRows(sheet);
+  if (!rows.length) return [];
+
+  const headers = rows[0].map((value) => String(value ?? ""));
+  return rows.slice(1).map((row) => {
+    const obj = {};
+    headers.forEach((header, index) => {
+      obj[header] = row[index] ?? "";
+    });
+    return obj;
+  });
+}
+
 function addMissingQpanLessons(rows, workbook) {
-  const classLessons = workbook.SheetNames
-    .flatMap((sheetName) => parseClassMatrix(workbook.Sheets[sheetName]) || [])
+  const classLessons = workbook.worksheets
+    .flatMap((sheet) => parseClassMatrix(sheet) || [])
     .filter((lesson) => lesson.mon_hoc === "QPAN" && lesson.giao_vien === "Sáu.TV");
   if (!classLessons.length) return rows;
 
@@ -98,7 +128,7 @@ function addMissingQpanLessons(rows, workbook) {
 }
 
 function parseClassMatrix(sheet) {
-  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+  const matrix = sheetToRows(sheet);
   const headerIndex = matrix.findIndex((row) => {
     const headers = row.slice(0, 3).map(normalizeHeader);
     return headers[0] === "thu" && headers[1] === "buoi" && headers[2] === "tiet";
@@ -148,12 +178,14 @@ function parseClassMatrix(sheet) {
   return rows;
 }
 
-function parseExcelBuffer(buffer) {
-  const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
+async function parseExcelBuffer(buffer) {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+
   let rows;
   let mapping;
-  for (const sheetName of workbook.SheetNames) {
-    const candidateRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+  for (const sheet of workbook.worksheets) {
+    const candidateRows = sheetToJson(sheet);
     if (!candidateRows.length) continue;
     const candidateMapping = mapHeaders(Object.keys(candidateRows[0]));
     if (candidateMapping.ho_va_ten && candidateMapping.lop && candidateMapping.thu && candidateMapping.tiet) {
@@ -164,15 +196,15 @@ function parseExcelBuffer(buffer) {
   }
 
   if (!rows) {
-    for (const sheetName of workbook.SheetNames) {
-      const matrixRows = parseClassMatrix(workbook.Sheets[sheetName]);
+    for (const sheet of workbook.worksheets) {
+      const matrixRows = parseClassMatrix(sheet);
       if (matrixRows) return matrixRows;
     }
   }
 
   if (!rows) {
-    for (const sheetName of workbook.SheetNames) {
-      const candidateRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+    for (const sheet of workbook.worksheets) {
+      const candidateRows = sheetToJson(sheet);
       if (!candidateRows.length) continue;
       const candidateMapping = mapHeaders(Object.keys(candidateRows[0]));
       if (candidateMapping.ho_va_ten || candidateMapping.lop) {
@@ -184,7 +216,7 @@ function parseExcelBuffer(buffer) {
   }
 
   if (!rows) {
-    if (!workbook.SheetNames.length) throw new Error("File Excel không có sheet nào.");
+    if (!workbook.worksheets.length) throw new Error("File Excel không có sheet nào.");
     throw new Error("Không tìm thấy cột Họ và Tên hoặc Lớp trong file Excel.");
   }
 
