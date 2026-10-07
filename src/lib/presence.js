@@ -18,4 +18,4 @@ function heartbeat(clientId) {
   return clients.size;
 }
 
-module.exports = { heartbeat, removeExpiredClients };
+export { heartbeat, removeExpiredClients };

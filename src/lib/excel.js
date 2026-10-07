@@ -1,4 +1,4 @@
-const ExcelJS = require("exceljs");
+import ExcelJS from "exceljs";
 
 const FIELD_ALIASES = {
   ho_va_ten: ["ho va ten", "ho_va_ten", "hoten", "ho ten", "ten", "name", "student", "hoc sinh"],
@@ -243,4 +243,4 @@ async function parseExcelBuffer(buffer) {
   return addMissingQpanLessons(parsedRows, workbook);
 }
 
-module.exports = { parseExcelBuffer };
+export { parseExcelBuffer };

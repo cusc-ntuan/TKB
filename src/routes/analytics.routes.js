@@ -1,8 +1,8 @@
-const {
+import {
   resolveTotalVisitors,
   fetchVercelAnalyticsDebug,
   getVercelAnalyticsConfigStatus,
-} = require('../services/analytics.service');
+} from '../services/analytics.service.js';
 
 function registerAnalyticsRoutes(app) {
   app.get('/api/analytics', async (_req, res) => {
@@ -41,4 +41,4 @@ function registerAnalyticsRoutes(app) {
   });
 }
 
-module.exports = { registerAnalyticsRoutes };
+export { registerAnalyticsRoutes };

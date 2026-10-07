@@ -1,4 +1,4 @@
-require('dotenv').config();
+import 'dotenv/config';
 
 const env = process.env || {};
 
@@ -13,4 +13,4 @@ const config = {
   },
 };
 
-module.exports = { config, env };
+export { config, env };

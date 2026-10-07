@@ -1,6 +1,6 @@
-const multer = require('multer');
-const { parseExcelBuffer } = require('../lib/excel');
-const { replaceAll } = require('../lib/db');
+import multer from 'multer';
+import { parseExcelBuffer } from '../lib/excel.js';
+import { replaceAll } from '../lib/db.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -31,4 +31,4 @@ function registerImportRoutes(app) {
   });
 }
 
-module.exports = { registerImportRoutes };
+export { registerImportRoutes };

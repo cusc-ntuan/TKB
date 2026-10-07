@@ -1,4 +1,4 @@
-const { heartbeat } = require('../lib/presence');
+import { heartbeat } from '../lib/presence.js';
 
 function registerPresenceRoutes(app) {
   app.post('/api/presence', (req, res) => {
@@ -11,4 +11,4 @@ function registerPresenceRoutes(app) {
   });
 }
 
-module.exports = { registerPresenceRoutes };
+export { registerPresenceRoutes };

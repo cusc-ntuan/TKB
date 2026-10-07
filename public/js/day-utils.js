@@ -23,6 +23,4 @@ function resolveDefaultDay(date = new Date(), allowedDays = []) {
   return fallback;
 }
 
-if (typeof module !== "undefined") {
-  module.exports = { resolveDefaultDay };
-}
+export { resolveDefaultDay };

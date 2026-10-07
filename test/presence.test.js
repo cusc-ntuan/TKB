@@ -1,6 +1,6 @@
-const assert = require("node:assert/strict");
-const test = require("node:test");
-const { heartbeat } = require("../src/lib/presence");
+import assert from "node:assert/strict";
+import test from "node:test";
+import { heartbeat } from "../src/lib/presence.js";
 
 test("counts unique active clients", () => {
   const clientId = `test-${Date.now()}-${Math.random()}`;

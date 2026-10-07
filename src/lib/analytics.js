@@ -1,1 +1,1 @@
-module.exports = require('../services/analytics.service');
+export * from '../services/analytics.service.js';

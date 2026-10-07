@@ -1,4 +1,4 @@
-const { listLessons, filters, stats } = require('../lib/db');
+import { listLessons, filters, stats } from '../lib/db.js';
 
 function registerLessonRoutes(app) {
   app.get('/api/stats', (_req, res) => {
@@ -14,4 +14,4 @@ function registerLessonRoutes(app) {
   });
 }
 
-module.exports = { registerLessonRoutes };
+export { registerLessonRoutes };

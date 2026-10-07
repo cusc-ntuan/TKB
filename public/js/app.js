@@ -1,3 +1,5 @@
+import { resolveDefaultDay } from "./day-utils.js";
+
 const DAY_ORDER = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật", "CN"];
 const MODE_LABEL = {
   lop: "Lớp",
@@ -41,7 +43,7 @@ if (uploadEl && uploadEl.closest(".upload")) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js", { type: "module" }).catch(() => {});
   });
 }
 

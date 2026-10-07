@@ -9,6 +9,8 @@ npm install
 npm start
 ```
 
+Toàn bộ mã JavaScript của server, API, script, kiểm thử và giao diện dùng ES Modules.
+
 Dữ liệu mẫu được đọc từ `data/TKB.xlsx` khi khởi tạo database.
 
 Mở http://localhost:3001. Có thể đổi cổng bằng biến môi trường:

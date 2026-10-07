@@ -1,4 +1,4 @@
-const { config } = require('../config');
+import { config } from '../config.js';
 
 const VISITOR_ENV_KEYS = [
   'VERCEL_ANALYTICS_TOTAL',
@@ -230,7 +230,7 @@ async function fetchVercelAnalyticsTotal(env = process.env) {
   return result.ok ? result.totalVisitors : null;
 }
 
-module.exports = {
+export {
   VISITOR_ENV_KEYS,
   parseVisitorCount,
   resolveTotalVisitors,

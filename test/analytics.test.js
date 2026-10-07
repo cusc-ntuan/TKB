@@ -1,7 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const { resolveTotalVisitors, extractVercelVisitorCount, fetchVercelAnalyticsDebug } = require('../src/lib/analytics');
+import { resolveTotalVisitors, extractVercelVisitorCount, fetchVercelAnalyticsDebug } from '../src/lib/analytics.js';
 
 test('resolveTotalVisitors reads a numeric Vercel count from env', () => {
   assert.equal(resolveTotalVisitors({ VERCEL_ANALYTICS_TOTAL: '128' }), 128);

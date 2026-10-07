@@ -1,6 +1,6 @@
-const assert = require("node:assert/strict");
-const test = require("node:test");
-const { resolveDefaultDay } = require("../public/js/day-utils");
+import assert from "node:assert/strict";
+import test from "node:test";
+import { resolveDefaultDay } from "../public/js/day-utils.js";
 
 test("resolveDefaultDay keeps Sunday as a valid timetable day", () => {
   const sunday = new Date("2026-09-27T12:00:00");

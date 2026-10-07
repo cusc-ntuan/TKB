@@ -1,7 +1,10 @@
-const fs = require("fs");
-const path = require("path");
-const Database = require("better-sqlite3");
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import Database from "better-sqlite3";
+import { parseExcelBuffer } from "./excel.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isVercel = Boolean(process.env.VERCEL);
 const dataDir = isVercel ? path.join("/tmp", "tkb-data") : path.join(__dirname, "..", "..", "data");
 fs.mkdirSync(dataDir, { recursive: true });
@@ -151,7 +154,6 @@ async function loadBundledData() {
   const workbookPath = path.join(__dirname, "..", "..", "data", "TKB.xlsx");
   if (!fs.existsSync(workbookPath)) return false;
 
-  const { parseExcelBuffer } = require("./excel");
   const rows = await parseExcelBuffer(fs.readFileSync(workbookPath));
   replaceAll(rows);
   return true;
@@ -163,4 +165,4 @@ if (db.prepare("SELECT COUNT(*) AS total FROM lessons").get().total === 0) {
   });
 }
 
-module.exports = { db, replaceAll, listLessons, filters, stats, dbPath };
+export { db, replaceAll, listLessons, filters, stats, dbPath };
