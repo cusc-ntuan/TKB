@@ -24,3 +24,4 @@ function resolveDefaultDay(date = new Date(), allowedDays = []) {
 }
 
 export { resolveDefaultDay };
+export default resolveDefaultDay;

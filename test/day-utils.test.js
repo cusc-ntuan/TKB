@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveDefaultDay } from "../public/js/day-utils.js";
+import resolveDefaultDayDefault, { resolveDefaultDay } from "../public/js/day-utils.js";
+
+test("resolveDefaultDay is available via both default and named imports", () => {
+  assert.equal(resolveDefaultDayDefault, resolveDefaultDay);
+});
 
 test("resolveDefaultDay keeps Sunday as a valid timetable day", () => {
   const sunday = new Date("2026-09-27T12:00:00");
