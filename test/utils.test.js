@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import resolveDefaultDayDefault, { resolveDefaultDay } from "../public/js/day-utils.js";
+import resolveDefaultDayDefault, { resolveDefaultDay } from "../public/js/utils.js";
 
 test("resolveDefaultDay is available via both default and named imports", () => {
   assert.equal(resolveDefaultDayDefault, resolveDefaultDay);
