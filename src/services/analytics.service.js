@@ -141,7 +141,7 @@ async function fetchVercelAnalyticsRange(env = process.env, since, until) {
   }
 }
 
-async function fetchVercelAnalyticsDebug(env = process.env) {
+async function fetchVercelAnalyticsSnapshot(env = process.env) {
   const teamId = getVercelTeamId(env);
   const token = getVercelToken(env);
   const projectId = getVercelProjectId(env);
@@ -149,17 +149,15 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
     return {
       ok: false,
       todayVisitors: null,
-      totalVisitors: null,
+      totalVisitors: resolveTotalVisitors(env),
       status: 'missing-config',
       reason: 'Thiếu VERCEL_TOKEN hoặc VERCEL_PROJECT_ID',
-      httpStatus: null,
     };
   }
 
   const now = new Date();
   const todayStart = new Date(now);
   todayStart.setHours(0, 0, 0, 0);
-  now.setDate(now.getDate() + 1);
   const todayEnd = new Date(now);
   todayEnd.setHours(23, 59, 59, 999);
 
@@ -176,10 +174,9 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
     return {
       ok: false,
       todayVisitors: null,
-      totalVisitors: null,
+      totalVisitors: resolveTotalVisitors(env),
       status: 'api-error',
       reason: error?.message || 'Không thể truy vấn Vercel Analytics.',
-      httpStatus: null,
     };
   }
 
@@ -187,12 +184,9 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
     return {
       ok: true,
       todayVisitors: todayResult.totalVisitors,
-      todayTime: todayResult.time,
       totalVisitors: totalResult.totalVisitors,
-      totalTime: totalResult.time,
       status: 'ok',
       reason: 'vercel-api',
-      httpStatus: totalResult.httpStatus,
     };
   }
 
@@ -205,12 +199,9 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
       return {
         ok: true,
         todayVisitors: todayResult.totalVisitors ?? null,
-        todayTime: todayResult.time,
         totalVisitors: fallbackTotal.totalVisitors,
-        totalTime: fallbackTotal.time,
         status: 'ok',
         reason: 'vercel-api',
-        httpStatus: fallbackTotal.httpStatus,
       };
     }
   }
@@ -218,16 +209,10 @@ async function fetchVercelAnalyticsDebug(env = process.env) {
   return {
     ok: false,
     todayVisitors: todayResult.totalVisitors ?? null,
-    totalVisitors: totalResult.totalVisitors ?? null,
+    totalVisitors: totalResult.totalVisitors ?? resolveTotalVisitors(env),
     status: totalResult.status === 'ok' || todayResult.status === 'ok' ? 'partial-data' : 'api-error',
     reason: todayResult.status === 'ok' ? todayResult.reason : totalResult.reason || 'Không có dữ liệu Vercel Analytics.',
-    httpStatus: totalResult.httpStatus ?? todayResult.httpStatus,
   };
-}
-
-async function fetchVercelAnalyticsTotal(env = process.env) {
-  const result = await fetchVercelAnalyticsDebug(env);
-  return result.ok ? result.totalVisitors : null;
 }
 
 export {
@@ -240,6 +225,5 @@ export {
   getVercelTeamId,
   getVercelAnalyticsConfigStatus,
   fetchVercelAnalyticsRange,
-  fetchVercelAnalyticsDebug,
-  fetchVercelAnalyticsTotal,
+  fetchVercelAnalyticsSnapshot,
 };

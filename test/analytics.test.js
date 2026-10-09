@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { resolveTotalVisitors, extractVercelVisitorCount, fetchVercelAnalyticsDebug } from '../src/lib/analytics.js';
+import { resolveTotalVisitors, extractVercelVisitorCount, fetchVercelAnalyticsSnapshot } from '../src/lib/analytics.js';
 
 test('resolveTotalVisitors reads a numeric Vercel count from env', () => {
   assert.equal(resolveTotalVisitors({ VERCEL_ANALYTICS_TOTAL: '128' }), 128);
@@ -14,7 +14,7 @@ test('extractVercelVisitorCount reads the visitors value from a Vercel API paylo
   assert.equal(extractVercelVisitorCount({ data: { total: 999 } }), 999);
 });
 
-test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel range queries', async () => {
+test('fetchVercelAnalyticsSnapshot collects today and total visitors from Vercel range queries', async () => {
   const originalFetch = global.fetch;
   const responses = {
     today: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 21 } }) },
@@ -28,7 +28,7 @@ test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel ra
   };
 
   try {
-    const result = await fetchVercelAnalyticsDebug({
+    const result = await fetchVercelAnalyticsSnapshot({
       VERCEL_TOKEN: 'token',
       VERCEL_PROJECT_ID: 'prj_123',
     });
@@ -41,7 +41,7 @@ test('fetchVercelAnalyticsDebug collects today and total visitors from Vercel ra
   }
 });
 
-test('fetchVercelAnalyticsDebug avoids overly wide total queries that Vercel rejects with HTTP 400', async () => {
+test('fetchVercelAnalyticsSnapshot avoids overly wide total queries that Vercel rejects with HTTP 400', async () => {
   const originalFetch = global.fetch;
   const responses = {
     today: { ok: true, status: 200, text: async () => JSON.stringify({ data: { visitors: 8 } }) },
@@ -56,7 +56,7 @@ test('fetchVercelAnalyticsDebug avoids overly wide total queries that Vercel rej
   };
 
   try {
-    const result = await fetchVercelAnalyticsDebug({
+    const result = await fetchVercelAnalyticsSnapshot({
       VERCEL_TOKEN: 'token',
       VERCEL_PROJECT_ID: 'prj_123',
     });

@@ -1,6 +1,6 @@
 import {
   resolveTotalVisitors,
-  fetchVercelAnalyticsDebug,
+  fetchVercelAnalyticsSnapshot,
   getVercelAnalyticsConfigStatus,
 } from '../services/analytics.service.js';
 
@@ -9,25 +9,22 @@ function registerAnalyticsRoutes(app) {
     const fallback = resolveTotalVisitors(process.env) ?? null;
 
     try {
-      const debug = await fetchVercelAnalyticsDebug(process.env);
-      if (debug.ok) {
+      const snapshot = await fetchVercelAnalyticsSnapshot(process.env);
+      if (snapshot.ok) {
         res.json({
-          todayVisitors: debug.todayVisitors,
-          todayTime: debug.todayTime,
-          totalVisitors: debug.totalVisitors,
-          totalTime: debug.totalTime,
-          reason: debug.reason,
-          status: debug.status,
+          todayVisitors: snapshot.todayVisitors,
+          totalVisitors: snapshot.totalVisitors,
+          reason: snapshot.reason,
+          status: snapshot.status,
         });
         return;
       }
 
       res.json({
-        todayVisitors: debug.todayVisitors ?? null,
-        totalVisitors: debug.totalVisitors ?? fallback,
-        reason: debug.reason || getVercelAnalyticsConfigStatus(process.env),
-        status: debug.status || (fallback !== null ? 'env-fallback' : 'missing-config'),
-        httpStatus: debug.httpStatus,
+        todayVisitors: snapshot.todayVisitors ?? null,
+        totalVisitors: snapshot.totalVisitors ?? fallback,
+        reason: snapshot.reason || getVercelAnalyticsConfigStatus(process.env),
+        status: snapshot.status || (fallback !== null ? 'env-fallback' : 'missing-config'),
       });
     } catch (_err) {
       res.json({
@@ -35,7 +32,6 @@ function registerAnalyticsRoutes(app) {
         totalVisitors: fallback,
         reason: getVercelAnalyticsConfigStatus(process.env),
         status: 'api-error',
-        httpStatus: null,
       });
     }
   });
