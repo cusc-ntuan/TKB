@@ -28,8 +28,7 @@ app.use((err, _req, res, _next) => {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   app.listen(PORT, HOST, () => {
-    console.log(`Thời khóa biểu: http://localhost:${PORT}`);
-    console.log(`Mạng nội bộ: http://${HOST}:${PORT}`);
+    console.log(`Thời khóa biểu: http://${HOST}:${PORT}`);
   });
 }
 

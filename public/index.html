@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Thời khóa biểu THPT Chuyên Lý Tự Trọng Cần Thơ</title>
   <meta name="theme-color" content="#172a3a" />
-  <meta name="description" content="Tra cứu thời khóa biểu (TKB) Trường THPT Chuyên Lý Tự Trọng, Cần Thơ. Áp dụng từ 05/10/2026." />
+  <meta name="description" content="Tra cứu thời khóa biểu (TKB) Trường THPT Chuyên Lý Tự Trọng, Cần Thơ." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow" />
   <meta name="author" content="THPT Chuyên Lý Tự Trọng - Cần Thơ" />
@@ -29,6 +29,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    window.TKB_CONFIG = window.TKB_CONFIG || {};
+    window.TKB_CONFIG.effectiveDate = "12/10/2026";
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -78,7 +82,7 @@
       <div>
         <h1 id="intro-title">Tra cứu thời khóa biểu</h1>
         <p>THPT Chuyên Lý Tự Trọng · Cần Thơ</p>
-        <p>Áp dụng từ 12/10/2026</p>
+        <p>Áp dụng từ <span id="effective-date-value"></span></p>
       </div>
     </div>
   </header>
@@ -134,6 +138,21 @@
     </div>
   </footer>
   <script defer src="/_vercel/insights/script.js"></script>
+  <script>
+    const effectiveDate = window.TKB_CONFIG?.effectiveDate || "";
+    const effectiveDateValueEl = document.getElementById("effective-date-value");
+    if (effectiveDateValueEl) {
+      effectiveDateValueEl.textContent = effectiveDate;
+    }
+
+    const metaDescriptionEl = document.querySelector('meta[name="description"]');
+    if (metaDescriptionEl) {
+      metaDescriptionEl.setAttribute(
+        "content",
+        `Tra cứu thời khóa biểu (TKB) Trường THPT Chuyên Lý Tự Trọng, Cần Thơ. Áp dụng từ ${effectiveDate}.`
+      );
+    }
+  </script>
   <script type="module" src="/js/utils.js?v=__ASSET_VERSION__"></script>
   <script type="module" src="/js/app.js?v=__ASSET_VERSION__"></script>
 </body>
