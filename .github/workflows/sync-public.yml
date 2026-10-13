@@ -18,13 +18,27 @@ jobs:
         with:
           ref: main
 
-      - name: Checkout public repo
+      - name: Prepare public repository
         env:
           PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
         run: |
-          git clone --branch main \
-            "https://x-access-token:${PUBLIC_REPO_TOKEN}@github.com/cusc-ntuan/TKB_LTT.git" \
-            /tmp/public-sync
+          mkdir -p /tmp/public-sync
+          cd /tmp/public-sync
+          git init --initial-branch=main
+          git remote add origin \
+            "https://x-access-token:${PUBLIC_REPO_TOKEN}@github.com/cusc-ntuan/TKB_LTT.git"
+
+          if git ls-remote --exit-code --heads origin main; then
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+          else
+            result=$?
+            if [ "$result" -ne 2 ]; then
+              echo "Unable to check the public repository's main branch." >&2
+              exit "$result"
+            fi
+            echo "Public repository has no main branch; initializing it."
+          fi
 
       - name: Sync files without private data
         run: |
