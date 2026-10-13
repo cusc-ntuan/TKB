@@ -16,7 +16,7 @@ jobs:
       - name: Checkout private repo
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Prepare public repository
         env:
@@ -56,11 +56,14 @@ jobs:
       - name: Commit and push changes to public repo
         run: |
           cd /tmp/public-sync
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Sync from private repo"
+            private_author_name=$(git -C "$GITHUB_WORKSPACE" log -1 --format=%an "$GITHUB_SHA")
+            private_author_email=$(git -C "$GITHUB_WORKSPACE" log -1 --format=%ae "$GITHUB_SHA")
+            git config user.name "$private_author_name"
+            git config user.email "$private_author_email"
+            git -C "$GITHUB_WORKSPACE" log -1 --format=%B "$GITHUB_SHA" > /tmp/private-commit-message.txt
+            git commit -F /tmp/private-commit-message.txt
             git push origin main
           else
             echo "No changes to push."
