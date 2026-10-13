@@ -2,6 +2,8 @@
 
 Website xem thời khóa biểu, hỗ trợ nhập dữ liệu từ Excel hoặc CSV.
 
+Mã nguồn công khai: [cusc-ntuan/TKB_LTT](https://github.com/cusc-ntuan/TKB_LTT).
+
 ## Chạy
 
 ```bash

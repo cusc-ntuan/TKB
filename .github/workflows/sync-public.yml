@@ -1,0 +1,53 @@
+name: Sync private -> public
+
+on:
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: sync-public
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout private repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout public repo
+        env:
+          PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          git clone --branch main \
+            "https://x-access-token:${PUBLIC_REPO_TOKEN}@github.com/cusc-ntuan/TKB_LTT.git" \
+            /tmp/public-sync
+
+      - name: Sync files without private data
+        run: |
+          cd /tmp/public-sync
+          git rm -r --ignore-unmatch -- data .env '.env.*' node_modules .github
+          rsync -a --delete \
+            --exclude '.git' \
+            --exclude 'data' \
+            --exclude '.env' \
+            --exclude '.env.*' \
+            --exclude 'node_modules' \
+            --exclude '/.github/' \
+            "$GITHUB_WORKSPACE/" /tmp/public-sync/
+
+      - name: Commit and push changes to public repo
+        run: |
+          cd /tmp/public-sync
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync from private repo"
+            git push origin main
+          else
+            echo "No changes to push."
+          fi
