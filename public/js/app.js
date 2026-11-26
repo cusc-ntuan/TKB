@@ -771,6 +771,8 @@ function setImportStatus(source, message, isError = false) {
   importStatus.textContent = message;
   importStatus.hidden = !message;
   importStatus.classList.toggle("error", isError);
+  importStatus.classList.remove("success");
+  importNotice.classList.remove("success");
   updateImportNotice();
 }
 
@@ -1140,11 +1142,13 @@ if (importPreviewForm && importPreviewStatus && confirmImportBtn && effectiveDat
         result = await fetchJSON("/api/import", { method: "POST", body });
         updateEffectiveDate(result.effectiveDate);
       }
-      importOptionsDialog.close();
-      showFlash(result.message);
       clearCachedLessons();
-      await Promise.all([loadStats(), loadFilters(), loadDataStatus()]);
-      await loadLessons();
+      invalidateImportPreview();
+      $("import-inputs").hidden = true;
+      confirmImportBtn.hidden = true;
+      setImportStatus(importSourceSelect.value, result.message || "Nhập dữ liệu thành công.");
+      importStatus.classList.add("success");
+      importNotice.classList.add("success");
     } catch (error) {
       importPreviewStatus.textContent = error.message;
       showFlash(error.message, true);
