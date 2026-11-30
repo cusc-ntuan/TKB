@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cập nhật thời khóa biểu học thêm</title>
+  <meta name="theme-color" content="#172a3a" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles/main.css?v=__ASSET_VERSION__" />
+</head>
+<body>
+  <div class="bg"></div>
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
+      <div>
+        <h1>Cập nhật thời khóa biểu</h1>
+        <p>Chỉnh sửa lịch học thêm của học sinh</p>
+      </div>
+    </div>
+  </header>
+  <main class="manage-page parent-page schedule-edit-page">
+    <nav class="manage-tabs" aria-label="Điều hướng">
+      <a href="/">Trang chủ</a>
+      <a href="/parents">Tài khoản phụ huynh</a>
+      <a href="/schedule-edit" class="active" aria-current="page">Cập nhật TKB</a>
+      <a href="/manage">Thống kê</a>
+      <a href="/import">Nhập dữ liệu</a>
+    </nav>
+    <section id="parent-schedule-editor" class="parent-home-schedule" aria-label="Cập nhật thời khóa biểu">
+      <div class="parent-home-schedule-content">
+        <div id="parent-schedule-login" class="manage-intro">
+          <p>Đăng nhập <a href="/parents">tài khoản phụ huynh</a> để cập nhật thời khóa biểu học thêm.</p>
+        </div>
+        <div id="parent-schedule-editor-content" hidden></div>
+        <p id="parent-schedule-status" class="manage-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/schedule-edit.js?v=__ASSET_VERSION__"></script>
+</body>
+</html>

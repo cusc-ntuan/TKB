@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tài khoản phụ huynh</title>
+  <meta name="theme-color" content="#172a3a" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles/main.css?v=__ASSET_VERSION__" />
+  <link rel="modulepreload" href="/js/timetable-view.js?v=__ASSET_VERSION__" />
+</head>
+<body>
+  <div class="bg"></div>
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
+      <div>
+        <h1>Cổng phụ huynh</h1>
+        <p>Quản lý học sinh và theo dõi buổi học</p>
+      </div>
+    </div>
+  </header>
+  <main class="manage-page parent-page">
+    <nav class="manage-tabs" aria-label="Điều hướng">
+      <a href="/">Trang chủ</a>
+      <a href="/parents" class="active" aria-current="page">Tài khoản phụ huynh</a>
+      <a href="/schedule-edit">Cập nhật TKB</a>
+      <a href="/manage">Thống kê</a>
+      <a href="/import">Nhập dữ liệu</a>
+    </nav>
+
+    <section id="parent-auth-panel" class="manage-panel" aria-labelledby="parent-auth-title">
+      <div class="manage-intro">
+        <h2 id="parent-auth-title">Tài khoản phụ huynh</h2>
+        <p>Đăng ký để quản lý hồ sơ học sinh và theo dõi điểm danh.</p>
+      </div>
+      <div class="parent-auth-tabs" role="tablist" aria-label="Đăng ký hoặc đăng nhập">
+        <button type="button" class="active" data-parent-auth="register" role="tab" aria-selected="true">Đăng ký</button>
+        <button type="button" data-parent-auth="login" role="tab" aria-selected="false">Đăng nhập</button>
+      </div>
+      <form id="parent-auth-form" class="manage-card parent-auth-form">
+        <label>Tên đăng nhập
+          <input id="parent-username" name="username" minlength="3" maxlength="32" autocomplete="username" required />
+        </label>
+        <label>Mật khẩu
+          <input id="parent-password" name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required />
+        </label>
+        <p class="manage-muted">Mật khẩu chỉ cần từ 6 ký tự; không bắt buộc chữ hoa hoặc ký tự đặc biệt.</p>
+        <p id="parent-auth-hint" class="manage-muted">Từ 3–32 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.</p>
+        <button id="parent-auth-submit" type="submit">Tạo tài khoản</button>
+        <p id="parent-auth-status" class="manage-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="parent-account" class="manage-panel" hidden aria-labelledby="parent-account-title">
+      <div class="parent-account-heading">
+        <div class="manage-intro">
+          <h2 id="parent-account-title">Học sinh của tôi</h2>
+          <p>Đang đăng nhập: <strong id="parent-account-name"></strong></p>
+        </div>
+        <button id="parent-logout" type="button" class="secondary-button">Đăng xuất</button>
+      </div>
+      <p id="parent-dashboard-status" class="manage-status" role="status" aria-live="polite"></p>
+      <div id="parent-students" class="parent-students">
+        <p class="manage-muted">Đang tải hồ sơ...</p>
+      </div>
+    </section>
+
+    <section id="parent-add-student-panel" class="manage-panel parent-add-student-panel" hidden aria-labelledby="parent-add-student-title">
+      <div class="manage-intro">
+        <h2 id="parent-add-student-title">Thêm học sinh</h2>
+        <p>Tạo hồ sơ học sinh mới trong tài khoản phụ huynh của bạn.</p>
+      </div>
+      <form id="parent-add-student-form" class="manage-card parent-add-student">
+        <div class="manage-form-grid">
+          <label>Họ và tên
+            <input name="ho_va_ten" maxlength="120" required />
+          </label>
+          <label>Lớp
+            <input name="lop" maxlength="40" required />
+          </label>
+        </div>
+        <button type="submit">Thêm hồ sơ</button>
+        <p id="parent-student-status" class="manage-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <p class="parent-home"><a href="/">Quay về thời khóa biểu</a></p>
+  </main>
+  <script type="module" src="/js/parents.js?v=__ASSET_VERSION__"></script>
+</body>
+</html>

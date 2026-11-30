@@ -3,6 +3,8 @@ import { env } from '../config.js';
 
 const ADMIN_COOKIE_NAME = env.ADMIN_COOKIE_NAME || 'tkb_admin_session';
 const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
+const PARENT_COOKIE_NAME = env.PARENT_COOKIE_NAME || 'tkb_parent_session';
+const PARENT_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const DEFAULT_SESSION_SECRET = 'tkb-local-admin-secret-change-me';
 
 function compareStrings(a, b) {
@@ -14,6 +16,10 @@ function compareStrings(a, b) {
 
 function getSessionSecret() {
   return (env.ADMIN_SESSION_SECRET || DEFAULT_SESSION_SECRET).trim();
+}
+
+function isSessionSecretConfigured() {
+  return Boolean(env.ADMIN_SESSION_SECRET?.trim());
 }
 
 function getAdminCredentials() {
@@ -57,7 +63,7 @@ export function createAdminSessionToken(username) {
   return `${encodedPayload}.${signature}`;
 }
 
-export function verifyAdminSessionToken(token) {
+function verifySignedPayload(token) {
   if (typeof token !== 'string' || !token.includes('.')) return null;
   const [encodedPayload, signature] = token.split('.');
   if (!encodedPayload || !signature) return null;
@@ -65,11 +71,47 @@ export function verifyAdminSessionToken(token) {
   if (!compareStrings(signature, expectedSignature)) return null;
 
   try {
-    const payload = JSON.parse(base64UrlDecode(encodedPayload));
-    if (typeof payload?.username !== 'string' || !payload?.exp || payload.exp <= Date.now()) {
-      return null;
-    }
-    return payload.username;
+    return JSON.parse(base64UrlDecode(encodedPayload));
+  } catch {
+    return null;
+  }
+}
+
+export function verifyAdminSessionToken(token) {
+  const payload = verifySignedPayload(token);
+  if (typeof payload?.username !== 'string' || !payload?.exp || payload.exp <= Date.now()) return null;
+  return payload.username;
+}
+
+export function createParentSessionToken(userId) {
+  const payload = JSON.stringify({
+    type: 'parent',
+    userId,
+    exp: Date.now() + (PARENT_SESSION_SECONDS * 1000),
+  });
+  const encodedPayload = base64UrlEncode(payload);
+  return `${encodedPayload}.${signToken(encodedPayload)}`;
+}
+
+export function verifyParentSessionToken(token) {
+  const payload = verifySignedPayload(token);
+  if (payload?.type !== 'parent' || !Number.isSafeInteger(payload.userId)
+    || payload.userId < 1 || !payload.exp || payload.exp <= Date.now()) return null;
+  return payload.userId;
+}
+
+function getCookie(req, cookieName) {
+  const cookies = Object.fromEntries(
+    (req.headers.cookie || '').split(';').map((entry) => {
+      const [key, ...rest] = entry.trim().split('=');
+      if (!key || !rest.length) return null;
+      return [key, rest.join('=')];
+    }).filter(Boolean)
+  );
+  const token = cookies[cookieName];
+  if (!token) return null;
+  try {
+    return decodeURIComponent(token);
   } catch {
     return null;
   }
@@ -80,17 +122,24 @@ export function isAdminConfigured() {
 }
 
 export function isAdminAuthenticated(req) {
-  const cookieHeader = req.headers.cookie || '';
-  const cookies = Object.fromEntries(
-    cookieHeader.split(';').map((entry) => {
-      const [key, ...rest] = entry.trim().split('=');
-      if (!key || !rest.length) return null;
-      return [key, rest.join('=')];
-    }).filter(Boolean)
-  );
-  const sessionToken = cookies[ADMIN_COOKIE_NAME];
-  if (!sessionToken) return false;
-  return Boolean(verifyAdminSessionToken(decodeURIComponent(sessionToken)));
+  return Boolean(verifyAdminSessionToken(getCookie(req, ADMIN_COOKIE_NAME)));
+}
+
+export function getParentUserId(req) {
+  if (!isSessionSecretConfigured()) return null;
+  return verifyParentSessionToken(getCookie(req, PARENT_COOKIE_NAME));
+}
+
+export function requireParent(req, res, next) {
+  if (!isSessionSecretConfigured()) {
+    return res.status(503).json({
+      error: 'Tài khoản phụ huynh chưa khả dụng. Quản trị viên cần cấu hình ADMIN_SESSION_SECRET.',
+    });
+  }
+  const userId = getParentUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản phụ huynh.' });
+  req.parentUserId = userId;
+  return next();
 }
 
 function parseRedirectTarget(value) {
@@ -215,3 +264,9 @@ export function logoutAdmin(_req, res) {
   res.clearCookie(ADMIN_COOKIE_NAME, { path: '/' });
   return res.redirect(303, '/import');
 }
+
+export {
+  PARENT_COOKIE_NAME,
+  PARENT_SESSION_SECONDS,
+  isSessionSecretConfigured,
+};

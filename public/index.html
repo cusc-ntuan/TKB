@@ -24,6 +24,7 @@
   <link rel="preload" href="/api/filters" as="fetch" crossorigin="anonymous" />
   <link rel="modulepreload" href="/js/app.js?v=__ASSET_VERSION__" />
   <link rel="modulepreload" href="/js/utils.js?v=__ASSET_VERSION__" />
+  <link rel="modulepreload" href="/js/timetable-view.js?v=__ASSET_VERSION__" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
@@ -79,7 +80,7 @@
   <div class="bg"></div>
   <header class="top">
     <div class="brand">
-      <span class="mark">TKB</span>
+      <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
       <div>
         <h1 id="intro-title">Tra cứu thời khóa biểu</h1>
         <p>THPT Chuyên Lý Tự Trọng · Cần Thơ</p>
@@ -120,7 +121,6 @@
       </div>
     </section>
   </div>
-
   <main>
     <div class="legend" id="legend"></div>
     <h2 class="print-heading" id="print-heading"></h2>
@@ -134,12 +134,14 @@
       <button id="reload" type="button" aria-label="Tải lại thời khóa biểu">Tải lại</button>
       <button id="open-feedback" type="button">Góp ý</button>
       <button id="print" type="button">In</button>
+      <a id="open-parent-schedule-editor" href="/schedule-edit">Chỉnh sửa thời khóa biểu</a>
     </div>
   </div>
   <footer>
     <span>Thời khóa biểu THPT Chuyên Lý Tự Trọng, Cần Thơ.</span>
     <span>Tạo cho Nguyễn Nam, lớp Chuyên Tin Khoá 37.</span>
     <div class="footer-links">
+      <a class="parent-link" href="/parents">Phụ huynh</a>
       <a class="admin-link" href="/import" aria-label="Quản trị">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
           <path d="M17 9V7A5 5 0 0 0 7 7v2H5.5A1.5 1.5 0 0 0 4 10.5v8A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 9H17Zm-8 0V7a3 3 0 0 1 6 0v2H9Zm2.5 5.25a1.75 1.75 0 1 1 0-3.5a1.75 1.75 0 0 1 0 3.5Z"/>

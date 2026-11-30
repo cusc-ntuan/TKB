@@ -73,6 +73,12 @@ self.addEventListener("fetch", (event) => {
   if (sameOrigin(url) && (
     url.pathname === "/sw.js"
     || url.pathname === "/import"
+    || url.pathname === "/parents"
+    || url.pathname === "/manage"
+    || url.pathname === "/schedule-edit"
+    || url.pathname === "/js/manage.js"
+    || url.pathname === "/js/schedule-edit.js"
+    || url.pathname === "/js/parent-schedule-editor.js"
     || url.pathname.startsWith("/api/")
   )) {
     return;

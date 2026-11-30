@@ -19,6 +19,12 @@ Web app tra cứu thời khóa biểu theo lớp, giáo viên và học sinh, v�
 - Chia sẻ bộ lọc qua URL
 - In / sao chép lịch hiện tại
 - Trang quản trị `/import` để nhập dữ liệu từ Excel, CSV hoặc JSON
+- Trang `/manage` chỉ đọc dành cho quản trị viên để xem thống kê và chi tiết thời khóa biểu, điểm danh của học sinh được thêm thủ công
+- Trang `/parents` cho phụ huynh đăng ký/đăng nhập, quản lý hồ sơ và xem thống kê điểm danh
+- Phụ huynh đã đăng nhập thêm và chỉnh sửa thời khóa biểu học thêm tại `/schedule-edit`
+- Hỗ trợ thêm nhanh một lịch học lặp lại cho nhiều ngày trong tuần
+- Hiển thị thời khóa biểu tách riêng theo từng học sinh trong `/parents`
+- Khi phụ huynh đăng nhập, trang chủ kết hợp TKB chính với lịch và tên học sinh riêng của tài khoản đó
 - Hỗ trợ analytics và gửi góp ý qua GitHub Issue
 
 ## Stack
@@ -58,3 +64,7 @@ test/     # automated tests
 ## Notes
 
 This project is designed for internal school timetable management and public lookup in a simple, efficient workflow.
+
+Thời khóa biểu nhập thủ công và dữ liệu điểm danh được lưu riêng với dữ liệu nhập file. Trang `/manage` dành cho quản trị viên chỉ cung cấp thống kê và chi tiết hồ sơ học sinh được thêm thủ công, bao gồm cả hồ sơ do phụ huynh tạo. Phụ huynh có thể tự đăng ký tại `/parents` để tạo và quản lý hồ sơ riêng; sau khi đăng nhập, phụ huynh cập nhật thời khóa biểu tại `/schedule-edit` (có liên kết từ trang chủ). Hồ sơ phụ huynh chỉ xuất hiện trong giao diện phụ huynh theo đúng tài khoản sở hữu hoặc trong khu vực quản trị và không xuất hiện trong tra cứu công khai.
+
+Buổi chiều có 5 tiết, với tiết 1 từ 12:50 đến 13:35. Buổi tối được gộp thành một mục, không chia theo tiết; mỗi lịch tối có khung giờ riêng hiển thị trên trang chủ.

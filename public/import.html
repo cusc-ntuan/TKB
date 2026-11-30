@@ -13,7 +13,7 @@
   <div class="bg"></div>
   <header class="top">
     <div class="brand">
-      <span class="mark">TKB</span>
+      <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
       <div>
         <h1>Nhập dữ liệu</h1>
         <p>Quản trị viên · THPT Chuyên Lý Tự Trọng</p>
@@ -21,7 +21,14 @@
     </div>
   </header>
 
-  <main class="import-admin-page">
+  <main class="manage-page import-admin-page">
+    <nav class="manage-tabs" aria-label="Điều hướng">
+      <a href="/">Trang chủ</a>
+      <a href="/parents">Tài khoản phụ huynh</a>
+      <a href="/schedule-edit">Cập nhật TKB</a>
+      <a href="/manage">Thống kê</a>
+      <a href="/import" class="active" aria-current="page">Nhập dữ liệu</a>
+    </nav>
     <div class="import-admin-card">
       <dialog id="import-options-dialog" aria-label="Nhập dữ liệu" open>
         <div class="import-options-form">

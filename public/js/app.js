@@ -1,4 +1,5 @@
 import { resolveDefaultDay } from "./utils.js";
+import { bindTimetableInteractions, renderTimetableView, subjectTheme } from "./timetable-view.js";
 
 const DATE_EFFECTIVE = "19/10/2026";
 
@@ -8,11 +9,6 @@ const MODE_LABEL = {
   giao_vien: "Giáo viên",
   ho_va_ten: "Học sinh",
 };
-
-const PALETTE = [
-  "#0f6e62", "#c45c26", "#1d4ed8", "#7c3aed", "#be185d",
-  "#0f766e", "#b45309", "#0369a1", "#4d7c0f", "#9f1239",
-];
 
 const FILTER_STORAGE_KEY = "tkb-filters";
 const LESSONS_CACHE_KEY = "tkb-lessons-cache";
@@ -39,6 +35,7 @@ const state = {
   day: sharedParams.get("day") || savedFilters.day || "",
   filters: null,
   lessons: [],
+  parentLessons: [],
   datasetVersion: "",
 };
 
@@ -51,49 +48,8 @@ function dayRank(value) {
   return i === -1 ? 99 : i;
 }
 
-function periodRank(value) {
-  const n = parseInt(String(value).replace(/[^\d]/g, ""), 10);
-  return Number.isNaN(n) ? 99 : n;
-}
-
-function periodLabel(value) {
-  return String(value).replace(/^tiết\s*/i, "").trim();
-}
-
 function defaultDay() {
   return resolveDefaultDay(new Date(), state.filters?.thu || []);
-}
-
-const SESSION_TIMES = {
-  Sáng: {
-    note: "Tập trung 06:50 - 07:00 · Ra chơi 08:35 - 09:05",
-    periods: {
-      1: "07:00 - 07:45",
-      2: "07:50 - 08:35",
-      3: "09:05 - 09:50",
-      4: "09:55 - 10:40",
-      5: "10:45 - 11:30",
-    },
-  },
-  Chiều: {
-    note: "Bắt đầu từ tiết 2 · Giải lao 15:15 - 15:25",
-    periods: {
-      2: "13:40 - 14:25",
-      3: "14:30 - 15:15",
-      4: "15:25 - 16:10",
-      5: "16:15 - 17:00",
-    },
-  },
-};
-
-function periodTime(session, value) {
-  return SESSION_TIMES[session]?.periods[periodRank(value)] || "";
-}
-
-function colorFor(name) {
-  let h = 0;
-  for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return PALETTE[h % PALETTE.length];
 }
 
 function escapeHtml(value) {
@@ -351,7 +307,31 @@ async function loadDataStatus() {
 
 async function loadFilters() {
   const urlParams = new URLSearchParams(window.location.search);
-  state.filters = await fetchJSON("/api/filters");
+  const [publicFilters, parentTimetable] = await Promise.all([
+    fetchJSON("/api/filters"),
+    fetchJSON("/api/parents/timetable"),
+  ]);
+  state.parentLessons = parentTimetable.authenticated ? parentTimetable.lessons : [];
+  if (parentTimetable.authenticated) {
+    const hasSharedSelection = ["mode", "lop", "giao_vien", "ho_va_ten"]
+      .some((key) => urlParams.has(key));
+    const hasSavedSelection = Object.values(savedFilters.entityByMode || {}).some(Boolean);
+    if (!hasSharedSelection && !hasSavedSelection && parentTimetable.filters.ho_va_ten?.length) {
+      state.mode = "ho_va_ten";
+      savedFilters.entityByMode = savedFilters.entityByMode || {};
+      savedFilters.entityByMode.ho_va_ten = parentTimetable.filters.ho_va_ten[0];
+    }
+  }
+  state.filters = Object.fromEntries(Object.keys(publicFilters).map((key) => {
+    const values = [...new Set([
+      ...(publicFilters[key] || []),
+      ...(parentTimetable.filters?.[key] || []),
+    ])];
+    values.sort((a, b) => key === "thu"
+      ? dayRank(a) - dayRank(b) || String(a).localeCompare(String(b), "vi")
+      : String(a).localeCompare(String(b), "vi"));
+    return [key, values];
+  }));
   ensureSelectedModeAvailable();
   const studentModeOption = $("mode-select")?.querySelector('option[value="ho_va_ten"]');
   const hasStudents = (state.filters.ho_va_ten || []).length > 0;
@@ -498,6 +478,26 @@ function updatePrintHeading(entity = $("entity")?.value.trim() || "") {
   heading.textContent = `Thời khóa biểu${entity ? ` ${parts.join(" · ")}` : ""}`;
 }
 
+function filterParentLessons(params) {
+  const entity = params.get(state.mode);
+  const session = params.get("buoi");
+  const day = params.get("thu");
+  const query = params.get("q")?.toLocaleLowerCase("vi");
+  return state.parentLessons.filter((lesson) => {
+    if (entity && lesson[state.mode] !== entity) return false;
+    if (session && lesson.buoi !== session) return false;
+    if (day && lesson.thu !== day) return false;
+    if (query) {
+      const searchable = [
+        lesson.ho_va_ten, lesson.lop, lesson.mon_hoc,
+        lesson.phong_hoc, lesson.giao_vien, lesson.ghi_chu,
+      ].join(" ").toLocaleLowerCase("vi");
+      if (!searchable.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
 async function loadLessons() {
   const requestId = ++lessonsRequestId;
   saveFilters();
@@ -520,7 +520,7 @@ async function loadLessons() {
   const lessons = await fetchJSON(`/api/lessons?${params}`);
   if (requestId !== lessonsRequestId) return;
   writeCachedLessons(params, lessons);
-  state.lessons = lessons;
+  state.lessons = [...lessons, ...filterParentLessons(params)];
   renderBoard();
 }
 
@@ -547,122 +547,26 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
   const lessons = state.view === "day"
     ? state.lessons.filter((lesson) => lesson.thu === state.day)
     : state.lessons;
-  if (!lessons.length) {
-    const legend = $("legend");
-    if (legend) legend.innerHTML = "";
-    board.innerHTML = `<p class="empty">${escapeHtml(emptyMessage)}</p>`;
-    return;
-  }
-
-  const days = uniqueSorted(lessons.map((l) => l.thu), dayRank);
-  const sessions = uniqueSorted(lessons.map((l) => l.buoi || "—"), (value) => {
-    if (value === "Sáng") return 0;
-    if (value === "Chiều") return 1;
-    return 99;
-  });
-
-  const map = new Map();
-  for (const lesson of lessons) {
-    const key = `${lesson.thu}|||${lesson.buoi || "—"}|||${lesson.tiet}`;
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(lesson);
-  }
-
-  const subjects = uniqueSorted(lessons.map((l) => l.mon_hoc), (v) => v.localeCompare(v, "vi"));
+  const subjects = uniqueSorted(lessons.map((lesson) => lesson.mon_hoc), (value) => value.localeCompare(value, "vi"));
   const legend = $("legend");
   if (legend) {
     legend.innerHTML = subjects
-      .map((s) => `<span class="chip" style="border-color:${colorFor(s)};color:${colorFor(s)}">${escapeHtml(s)}</span>`)
-      .join("");
-  }
-
-  if (state.view === "day") {
-    const dayName = state.day || days[0] || "";
-    const slots = uniqueSorted(lessons.map((lesson) => lesson.tiet), periodRank);
-
-    const body = slots
-      .map((slot) => {
-        const morning = map.get(`${dayName}|||Sáng|||${slot}`) || [];
-        const afternoon = map.get(`${dayName}|||Chiều|||${slot}`) || [];
-        const sessionInfo = morning.length ? periodTime("Sáng", slot) : periodTime("Chiều", slot);
-        const period = `Tiết ${escapeHtml(periodLabel(slot))}`;
-        const renderCell = (items) => {
-          const seen = new Set();
-          const unique = (items || []).filter((item) => {
-            const k = [item.mon_hoc, item.giao_vien, item.phong_hoc, item.lop, item.loai_tiet].join("|");
-            if (seen.has(k)) return false;
-            seen.add(k);
-            return true;
-          });
-          return unique.length ? unique.map(card).join("") : "<span class=\"empty-cell\">-</span>";
-        };
-
-        return `<tr><td><strong>${period}</strong>${sessionInfo ? `<small>${escapeHtml(sessionInfo)}</small>` : ""}</td><td>${renderCell(morning)}</td><td>${renderCell(afternoon)}</td></tr>`;
+      .map((subject) => {
+        const theme = subjectTheme(subject);
+        return `<span class="chip" style="--subject-color:${theme.color};--subject-soft:${theme.soft};border-color:${theme.color};color:${theme.color}">${escapeHtml(subject)}</span>`;
       })
       .join("");
-
-    board.innerHTML = `
-      <section class="session-board">
-        <div class="session-title"><span></span><div><h2>${escapeHtml(dayName)}</h2><p>Thời khóa biểu theo ngày</p></div></div>
-        <table class="grid day-grid"><thead><tr><th>Tiết</th><th>Sáng</th><th>Chiều</th></tr></thead><tbody>${body}</tbody></table>
-      </section>
-    `;
-    return;
   }
 
-  board.innerHTML = sessions
-    .map((session) => {
-      const slots = uniqueSorted(
-        lessons.filter((lesson) => (lesson.buoi || "—") === session).map((lesson) => lesson.tiet),
-        periodRank
-      );
-      const thead = `<tr><th>Tiết</th>${days.map((d) => `<th>${escapeHtml(d)}</th>`).join("")}</tr>`;
-      const body = slots
-        .map((slot) => {
-          const cells = days
-            .map((day) => {
-              const items = map.get(`${day}|||${session}|||${slot}`) || [];
-              const seen = new Set();
-              const unique = items.filter((item) => {
-                const k = [item.mon_hoc, item.giao_vien, item.phong_hoc, item.lop, item.loai_tiet].join("|");
-                if (seen.has(k)) return false;
-                seen.add(k);
-                return true;
-              });
-              return `<td>${unique.map(card).join("")}</td>`;
-            })
-            .join("");
-          const time = periodTime(session, slot);
-          const period = `Tiết ${escapeHtml(periodLabel(slot))}`;
-          return `<tr><td><strong>${period}</strong>${time ? `<small>${escapeHtml(time)}</small>` : ""}</td>${cells}</tr>`;
-        })
-        .join("");
-
-      const sessionInfo = SESSION_TIMES[session];
-      const title = session === "—" ? "Chưa xác định" : `Buổi ${session}`;
-      return `<section class="session-board">
-        <div class="session-title"><span></span><div><h2>${escapeHtml(title)}</h2>${sessionInfo?.note ? `<p>${escapeHtml(sessionInfo.note)}</p>` : ""}</div></div>
-        <table class="grid"><thead>${thead}</thead><tbody>${body}</tbody></table>
-      </section>`;
-    })
-    .join("");
-}
-
-function card(lesson) {
-  const extra = {
-    lop: `${lesson.giao_vien}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
-    giao_vien: `${lesson.lop}${lesson.phong_hoc ? " · " + lesson.phong_hoc : ""}`,
-    ho_va_ten: `${lesson.lop} · ${lesson.giao_vien}`,
-  }[state.mode];
-
-  const note = lesson.ghi_chu ? `<p>${escapeHtml(lesson.ghi_chu)}</p>` : "";
-  const type = lesson.loai_tiet ? `<span class="tag">${escapeHtml(lesson.loai_tiet)}</span>` : "";
-  return `<article class="lesson" style="--c:${colorFor(lesson.mon_hoc)}">
-    <h3>${escapeHtml(lesson.mon_hoc || "(Trống)")}</h3>
-    <p>${escapeHtml(extra)}</p>
-    ${note}
-    ${type}
-  </article>`;
+  board.innerHTML = renderTimetableView(lessons, {
+    view: state.view,
+    day: state.day,
+    mode: state.mode,
+    emptyMessage,
+  });
+  bindTimetableInteractions(board, () => {
+    showFlash("Kéo-thả chỉ làm nổi bật ô đích; thời khóa biểu chưa thay đổi.");
+  });
 }
 
 const modeSelect = $("mode-select");
@@ -854,7 +758,6 @@ previewExcelButton?.addEventListener("click", async () => {
   }
 });
 
-const importOptionsDialog = $("import-options-dialog");
 const importSourceSelect = $("import-source");
 const importSourceTabs = [
   { button: $("json-import-tab"), panel: $("json-import-source"), value: "json" },
@@ -1108,13 +1011,6 @@ loadSchoolPreviewButton?.addEventListener("click", async () => {
 });
 
 if (importPreviewForm && importPreviewStatus && confirmImportBtn && effectiveDateInput) {
-  importOptionsDialog.addEventListener("close", () => {
-    pendingImportFile = null;
-    currentSchoolPreview = null;
-    invalidateImportPreview();
-    fileEl.value = "";
-    previewExcelButton.disabled = true;
-  });
   importPreviewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!hasValidImportPreview || (!pendingImportFile && !currentSchoolPreview)) {

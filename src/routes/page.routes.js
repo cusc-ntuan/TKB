@@ -12,6 +12,21 @@ function registerPageRoutes(app) {
 
     return res.sendFile(path.join(__dirname, '..', '..', 'public', 'import.html'));
   });
+
+  app.get('/manage', (req, res) => {
+    if (!isAdminAuthenticated(req)) {
+      return res.type('html').send(renderAdminLoginPage('Vui lòng đăng nhập để quản lý thời khóa biểu và điểm danh.'));
+    }
+    return res.sendFile(path.join(__dirname, '..', '..', 'public', 'manage.html'));
+  });
+
+  app.get('/schedule-edit', (_req, res) => {
+    return res.sendFile(path.join(__dirname, '..', '..', 'public', 'schedule-edit.html'));
+  });
+
+  app.get('/parents', (_req, res) => {
+    return res.sendFile(path.join(__dirname, '..', '..', 'public', 'parents.html'));
+  });
 }
 
 export { registerPageRoutes };

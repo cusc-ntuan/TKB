@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thống kê học sinh được thêm</title>
+  <meta name="theme-color" content="#172a3a" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles/main.css?v=__ASSET_VERSION__" />
+</head>
+<body>
+  <div class="bg"></div>
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
+      <div>
+        <h1>Thống kê học sinh</h1>
+        <p>Thời khóa biểu học thêm · Điểm danh</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="manage-page">
+    <nav class="manage-tabs" aria-label="Điều hướng">
+      <a href="/">Trang chủ</a>
+      <a href="/parents">Tài khoản phụ huynh</a>
+      <a href="/schedule-edit">Cập nhật TKB</a>
+      <a href="/manage" class="active" aria-current="page">Thống kê</a>
+      <a href="/import">Nhập dữ liệu</a>
+    </nav>
+    <section class="manage-panel admin-overview">
+      <div class="manage-intro admin-overview-heading">
+        <div>
+          <h2>Học sinh được thêm thủ công</h2>
+          <p>Xem thống kê tổng quan và chi tiết thời khóa biểu, điểm danh của từng học sinh.</p>
+        </div>
+        <button id="refresh-overview" type="button" class="secondary-button">Tải lại</button>
+      </div>
+      <div id="overview-status" class="manage-status" role="status" aria-live="polite"></div>
+      <div id="overview-summary" class="admin-summary" aria-label="Thống kê tổng quan"></div>
+      <div id="student-overview" class="admin-student-list">
+        <p class="manage-muted">Đang tải danh sách học sinh...</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/manage.js?v=__ASSET_VERSION__-readonly"></script>
+</body>
+</html>

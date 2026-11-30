@@ -10,7 +10,17 @@ process.env.NODE_ENV = "test";
 process.env.TURSO_DATABASE_URL = pathToFileURL(path.join(testDataDir, "timetable.db")).href;
 process.env.TURSO_AUTH_TOKEN = "";
 
-const { dataStatus, filters, listLessons, replaceAll, stats } = await import("../src/lib/db.js");
+const {
+  addManualLessons,
+  addManualStudent,
+  dataStatus,
+  filters,
+  getAttendanceForDate,
+  listLessons,
+  replaceAll,
+  saveAttendance,
+  stats,
+} = await import("../src/lib/db.js");
 
 test.after(() => {
   fs.rmSync(testDataDir, { recursive: true, force: true });
@@ -77,4 +87,41 @@ test("records import dates and preserves timetable data after an empty import", 
     /không có dòng thời khóa biểu hợp lệ/
   );
   assert.equal((await stats()).total, 1);
+});
+
+test("keeps manually added student lessons and attendance alongside imported lessons", async () => {
+  const student = await addManualStudent({
+    ho_va_ten: "Học sinh thủ công",
+    lop: "11A",
+  });
+  assert.ok((await filters()).ho_va_ten.includes("Học sinh thủ công"));
+  await addManualLessons(student.id, [
+    {
+      thu: "Thứ 2", buoi: "Sáng", tiet: "1", mon_hoc: "Toán",
+      phong_hoc: "", giao_vien: "", loai_tiet: "Chính khóa", ghi_chu: "",
+    },
+    {
+      thu: "Thứ 4", buoi: "Tối", tiet: "3", mon_hoc: "Vật lý",
+      phong_hoc: "P.2", giao_vien: "GV A", loai_tiet: "Học thêm", ghi_chu: "",
+      gio_bat_dau: "18:00", gio_ket_thuc: "19:30",
+    },
+  ]);
+  const manualLessons = await listLessons({ ho_va_ten: "Học sinh thủ công" });
+  assert.equal(manualLessons.length, 2);
+  assert.ok(manualLessons.some((lesson) => lesson.loai_tiet === "Học thêm"));
+  const eveningLesson = manualLessons.find((lesson) => lesson.buoi === "Tối");
+  assert.equal(eveningLesson.gio_bat_dau, "18:00");
+  assert.equal(eveningLesson.gio_ket_thuc, "19:30");
+  assert.ok((await filters()).ho_va_ten.includes("Học sinh thủ công"));
+
+  const sessionDate = "2026-11-27";
+  await saveAttendance(sessionDate, "Sáng", [
+    { studentId: student.id, status: "present", note: "" },
+  ]);
+  assert.equal((await getAttendanceForDate(sessionDate, "Sáng"))[0].status, "present");
+
+  await replaceAll([manualLessons[0]]);
+  const lessonsAfterImport = await listLessons({ ho_va_ten: "Học sinh thủ công" });
+  assert.equal(lessonsAfterImport.length, 3);
+  assert.equal(lessonsAfterImport.filter((lesson) => lesson.id < 0).length, 2);
 });
