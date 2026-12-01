@@ -63,7 +63,7 @@ body {
 .upload { background: var(--accent-2); color: #fff; }
 #reload { background: var(--accent); color: #fff; }
 #print, #open-feedback, #open-parent-schedule-editor { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
-#open-parent-schedule-editor { display: inline-flex; align-items: center; text-decoration: none; }
+#open-parent-schedule-editor { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .upload:hover, #reload:hover, #print:hover, #open-feedback:hover, #today:hover, #share-link:hover, #open-parent-schedule-editor:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
 #today, #share-link { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
 #today { padding: 8px 12px; }
@@ -307,6 +307,8 @@ table.grid {
 }
 table.grid.week-grid { min-width: 880px; }
 table.grid.timetable-day-grid { min-width: 0; }
+.grid.timetable-day-grid th:first-child,
+.grid.timetable-day-grid td:first-child { width: 124px; }
 .grid th, .grid td {
   border-bottom: 1px solid var(--line);
   border-right: 1px solid var(--line);
@@ -343,6 +345,7 @@ table.grid.timetable-day-grid { min-width: 0; }
 }
 .grid td:first-child strong { display: block; }
 .grid td:first-child small { display: block; margin-top: 3px; color: var(--muted); font-size: 0.7rem; font-weight: 500; }
+.timetable-day-grid td:first-child small { white-space: nowrap; }
 
 .lesson {
   border-radius: 8px;
@@ -1203,14 +1206,18 @@ footer {
   .mode-filter > #entity-control { flex: 1 1 0; }
   .mode-filter select { max-width: none; padding-inline: 10px; padding-right: 28px; font-size: 0.82rem; }
   .mode-filter [id="entity"] { padding-inline: 10px; font-size: 0.82rem; }
-  .view-controls { align-items: stretch; flex-direction: column; gap: 8px; }
+  .view-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
   .controls { position: sticky; top: 0; z-index: 4; background: rgba(255, 255, 255, 0.96); }
-  .view-switch, .day-buttons { width: 100%; }
-  .view-switch button { flex: 1; }
-  .day-buttons { align-items: center; }
-  #today { flex: 0 0 auto; }
-  .day-list { flex: 1; flex-wrap: wrap; gap: 4px; }
-  .day-list button { flex: 1 1 15%; min-width: 0; padding: 8px 3px; }
+  .view-switch { grid-column: 1; width: 100%; }
+  .view-switch button { flex: 1 1 0; }
+  .day-buttons { display: contents; }
+  .day-list { grid-column: 1 / -1; grid-row: 2; width: 100%; flex-wrap: nowrap; gap: 4px; }
+  .day-list button { flex: 1 1 0; min-width: 0; padding: 8px 3px; }
 
   table.grid {
     min-width: 0;
@@ -1220,6 +1227,14 @@ footer {
     width: 64px;
     min-width: 64px;
     max-width: 64px;
+  }
+  .grid.timetable-day-grid th:first-child,
+  .grid.timetable-day-grid td:first-child {
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    padding-right: 8px;
+    padding-left: 8px;
   }
   .grid th:not(:first-child), .grid td:not(:first-child) {
     min-width: 0;

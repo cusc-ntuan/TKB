@@ -284,8 +284,13 @@ async function listLessons(filters = {}) {
 
   for (const key of ["lop", "giao_vien", "ho_va_ten", "thu", "buoi", "mon_hoc"]) {
     if (filters[key]) {
-      where.push(`${key} = ?`);
-      args.push(filters[key]);
+      if (key === "thu" && ["CN", "Chủ nhật"].includes(filters.thu)) {
+        where.push(`${key} IN (?, ?)`);
+        args.push("CN", "Chủ nhật");
+      } else {
+        where.push(`${key} = ?`);
+        args.push(filters[key]);
+      }
     }
   }
 

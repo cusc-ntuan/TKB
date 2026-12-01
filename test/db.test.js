@@ -49,6 +49,21 @@ test("filters lessons by selected weekday", async () => {
   assert.ok(lessons.every((lesson) => lesson.thu === day));
 });
 
+test("CN filter returns lessons stored as either Sunday name", async () => {
+  const student = await addManualStudent({
+    ho_va_ten: "Học sinh Chủ nhật",
+    lop: "12A",
+  });
+  await addManualLessons(student.id, ["CN", "Chủ nhật"].map((thu) => ({
+    thu, buoi: "Sáng", tiet: "1", mon_hoc: "Toán",
+    phong_hoc: "", giao_vien: "", loai_tiet: "Học thêm", ghi_chu: "",
+  })));
+
+  const lessons = await listLessons({ ho_va_ten: student.ho_va_ten, thu: "CN" });
+
+  assert.deepEqual(new Set(lessons.map((lesson) => lesson.thu)), new Set(["CN", "Chủ nhật"]));
+});
+
 test("filters lessons by student name", async () => {
   const studentName = (await filters()).ho_va_ten[0];
   const lessons = studentName ? await listLessons({ ho_va_ten: studentName }) : [];

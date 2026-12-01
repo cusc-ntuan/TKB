@@ -1,5 +1,5 @@
 import { resolveDefaultDay } from "./utils.js";
-import { bindTimetableInteractions, renderTimetableView, subjectTheme } from "./timetable-view.js";
+import { bindTimetableInteractions, renderTimetableView, sameDay, subjectTheme } from "./timetable-view.js";
 
 const DATE_EFFECTIVE = "19/10/2026";
 
@@ -486,7 +486,7 @@ function filterParentLessons(params) {
   return state.parentLessons.filter((lesson) => {
     if (entity && lesson[state.mode] !== entity) return false;
     if (session && lesson.buoi !== session) return false;
-    if (day && lesson.thu !== day) return false;
+    if (day && !sameDay(lesson.thu, day)) return false;
     if (query) {
       const searchable = [
         lesson.ho_va_ten, lesson.lop, lesson.mon_hoc,
@@ -545,7 +545,7 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
   if (!board) return;
 
   const lessons = state.view === "day"
-    ? state.lessons.filter((lesson) => lesson.thu === state.day)
+    ? state.lessons.filter((lesson) => sameDay(lesson.thu, state.day))
     : state.lessons;
   const subjects = uniqueSorted(lessons.map((lesson) => lesson.mon_hoc), (value) => value.localeCompare(value, "vi"));
   const legend = $("legend");

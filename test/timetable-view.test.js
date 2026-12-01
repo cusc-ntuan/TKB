@@ -41,6 +41,20 @@ test("day timetable presents morning, lunch, afternoon, and evening in order", (
   assert.match(timetable, /data-drop-target/);
 });
 
+test("CN day view includes lessons stored as either Sunday name", () => {
+  const timetable = renderTimetableView([
+    { thu: "CN", buoi: "Sáng", tiet: "1", mon_hoc: "Toán", lop: "10A" },
+    { thu: "Chủ nhật", buoi: "Sáng", tiet: "2", mon_hoc: "Ngữ văn", lop: "10A" },
+  ], {
+    view: "day",
+    day: "CN",
+    mode: "parent",
+  });
+
+  assert.match(timetable, /Toán/);
+  assert.match(timetable, /Ngữ văn/);
+});
+
 test("subject themes use the requested pastel color categories", () => {
   assert.deepEqual(subjectTheme("Toán"), { color: "#2563EB", soft: "#EFF6FF" });
   assert.deepEqual(subjectTheme("Ngữ văn"), { color: "#E76F51", soft: "#FFF4EF" });

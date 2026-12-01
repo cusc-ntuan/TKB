@@ -1,5 +1,6 @@
 const DAY_ORDER = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật", "CN"];
 const SESSION_ORDER = { Sáng: 0, Chiều: 1, Tối: 2 };
+const SUNDAY_NAMES = new Set(["CN", "Chủ nhật"]);
 const SESSION_TIMES = {
   Sáng: {
     note: "Tập trung 06:50 - 07:00 · Ra chơi 08:35 - 09:05",
@@ -69,6 +70,10 @@ function subjectTheme(subject) {
 function dayRank(value) {
   const index = DAY_ORDER.findIndex((day) => day.toLowerCase() === String(value).toLowerCase());
   return index < 0 ? 99 : index;
+}
+
+function sameDay(left, right) {
+  return left === right || (SUNDAY_NAMES.has(left) && SUNDAY_NAMES.has(right));
 }
 
 function periodRank(value) {
@@ -227,7 +232,7 @@ function renderLunchBreak() {
 }
 
 function renderDayView(lessons, day, mode) {
-  const dayLessons = lessons.filter((lesson) => lesson.thu === day);
+  const dayLessons = lessons.filter((lesson) => sameDay(lesson.thu, day));
   if (!dayLessons.length) return `<p class="empty">Không có tiết học trong ngày này.</p>`;
   const morning = dayLessons.filter((lesson) => lesson.buoi === "Sáng");
   const afternoon = dayLessons.filter((lesson) => lesson.buoi === "Chiều");
@@ -329,4 +334,4 @@ function bindTimetableInteractions(root, onDropPreview = () => {}) {
   });
 }
 
-export { bindTimetableInteractions, renderTimetableView, subjectTheme };
+export { bindTimetableInteractions, renderTimetableView, sameDay, subjectTheme };
