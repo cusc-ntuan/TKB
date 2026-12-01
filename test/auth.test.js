@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
 
 const previousUsername = process.env.ADMIN_USERNAME;
@@ -7,15 +8,46 @@ const previousSecret = process.env.ADMIN_SESSION_SECRET;
 
 process.env.ADMIN_USERNAME = 'admin';
 process.env.ADMIN_PASSWORD = 'secret-password';
-process.env.ADMIN_SESSION_SECRET = 'unit-test-secret';
+process.env.ADMIN_SESSION_SECRET = 'unit-test-secret-with-at-least-32-bytes';
 
-const { createAdminSessionToken, isAdminConfigured, verifyAdminSessionToken } = await import('../src/lib/auth.js');
+const {
+  createAdminSessionToken,
+  isAdminConfigured,
+  isSessionSecretConfigured,
+  verifyAdminSessionToken,
+} = await import('../src/lib/auth.js');
 
 test('admin session token validates the expected username', () => {
   assert.equal(isAdminConfigured(), true);
   const token = createAdminSessionToken('admin');
   assert.equal(verifyAdminSessionToken(token), 'admin');
   assert.equal(verifyAdminSessionToken('invalid.token'), null);
+});
+
+test('admin session signing and verification are disabled without a strong configured secret', () => {
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  const token = createAdminSessionToken('admin');
+  const legacyPayload = Buffer.from(JSON.stringify({
+    username: 'admin',
+    exp: Date.now() + 60_000,
+  })).toString('base64url');
+  const legacySignature = crypto.createHmac('sha256', 'tkb-local-admin-secret-change-me')
+    .update(legacyPayload)
+    .digest('hex');
+  try {
+    delete process.env.ADMIN_SESSION_SECRET;
+    assert.equal(isSessionSecretConfigured(), false);
+    assert.equal(isAdminConfigured(), false);
+    assert.equal(verifyAdminSessionToken(token), null);
+    assert.equal(verifyAdminSessionToken(`${legacyPayload}.${legacySignature}`), null);
+    assert.throws(() => createAdminSessionToken('admin'), /ADMIN_SESSION_SECRET/);
+
+    process.env.ADMIN_SESSION_SECRET = 'too-short';
+    assert.equal(isSessionSecretConfigured(), false);
+    assert.equal(verifyAdminSessionToken(token), null);
+  } finally {
+    process.env.ADMIN_SESSION_SECRET = secret;
+  }
 });
 
 test.after(() => {

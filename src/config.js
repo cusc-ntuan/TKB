@@ -25,7 +25,7 @@ const config = {
   admin: {
     username: env.ADMIN_USERNAME || null,
     password: env.ADMIN_PASSWORD || null,
-    sessionSecret: env.ADMIN_SESSION_SECRET || 'tkb_secret',
+    sessionSecret: env.ADMIN_SESSION_SECRET?.trim() || null,
     cookieName: env.ADMIN_COOKIE_NAME || 'tkb_session',
   },
 };

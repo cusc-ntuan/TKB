@@ -8,6 +8,7 @@ const SHELL_URLS = [
   `/js/app.js?v=${SHELL_VERSION}`,
   `/js/utils.js?v=${SHELL_VERSION}`,
   `/js/timetable-view.js?v=${SHELL_VERSION}`,
+  `/js/calendar-export.js?v=${SHELL_VERSION}`,
   "/icons/icon.svg",
   "/icons/icon-192.svg",
   "/icons/icon-512.svg",

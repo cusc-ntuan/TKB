@@ -157,7 +157,7 @@ function registerParentsRoutes(app) {
   app.post("/api/parents/register", async (req, res) => {
     if (!isSessionSecretConfigured()) {
       return res.status(503).json({
-        error: "Tài khoản phụ huynh chưa khả dụng. Quản trị viên cần cấu hình ADMIN_SESSION_SECRET.",
+        error: "Tài khoản phụ huynh chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
       });
     }
     if (isRateLimited(requestAddress(req), "register", 4)) {
@@ -186,7 +186,7 @@ function registerParentsRoutes(app) {
   app.post("/api/parents/login", async (req, res) => {
     if (!isSessionSecretConfigured()) {
       return res.status(503).json({
-        error: "Tài khoản phụ huynh chưa khả dụng. Quản trị viên cần cấu hình ADMIN_SESSION_SECRET.",
+        error: "Tài khoản phụ huynh chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
       });
     }
     if (isRateLimited(requestAddress(req), "login", 12)) {

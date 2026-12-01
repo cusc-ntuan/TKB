@@ -5,7 +5,7 @@ const ADMIN_COOKIE_NAME = env.ADMIN_COOKIE_NAME || 'tkb_admin_session';
 const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
 const PARENT_COOKIE_NAME = env.PARENT_COOKIE_NAME || 'tkb_parent_session';
 const PARENT_SESSION_SECONDS = 7 * 24 * 60 * 60;
-const DEFAULT_SESSION_SECRET = 'tkb-local-admin-secret-change-me';
+const SESSION_SECRET_ERROR = 'Quản trị viên cần cấu hình ADMIN_SESSION_SECRET tối thiểu 32 byte.';
 
 function compareStrings(a, b) {
   const left = Buffer.from(String(a));
@@ -15,11 +15,12 @@ function compareStrings(a, b) {
 }
 
 function getSessionSecret() {
-  return (env.ADMIN_SESSION_SECRET || DEFAULT_SESSION_SECRET).trim();
+  const secret = env.ADMIN_SESSION_SECRET?.trim() || '';
+  return Buffer.byteLength(secret, 'utf8') >= 32 ? secret : null;
 }
 
 function isSessionSecretConfigured() {
-  return Boolean(env.ADMIN_SESSION_SECRET?.trim());
+  return Boolean(getSessionSecret());
 }
 
 function getAdminCredentials() {
@@ -47,7 +48,9 @@ function base64UrlDecode(value) {
 }
 
 function signToken(payload) {
-  return crypto.createHmac('sha256', getSessionSecret())
+  const secret = getSessionSecret();
+  if (!secret) throw new Error(SESSION_SECRET_ERROR);
+  return crypto.createHmac('sha256', secret)
     .update(payload)
     .digest('hex');
 }
@@ -64,6 +67,7 @@ export function createAdminSessionToken(username) {
 }
 
 function verifySignedPayload(token) {
+  if (!isSessionSecretConfigured()) return null;
   if (typeof token !== 'string' || !token.includes('.')) return null;
   const [encodedPayload, signature] = token.split('.');
   if (!encodedPayload || !signature) return null;
@@ -118,7 +122,7 @@ function getCookie(req, cookieName) {
 }
 
 export function isAdminConfigured() {
-  return getAdminCredentials().configured;
+  return getAdminCredentials().configured && isSessionSecretConfigured();
 }
 
 export function isAdminAuthenticated(req) {
@@ -133,7 +137,7 @@ export function getParentUserId(req) {
 export function requireParent(req, res, next) {
   if (!isSessionSecretConfigured()) {
     return res.status(503).json({
-      error: 'Tài khoản phụ huynh chưa khả dụng. Quản trị viên cần cấu hình ADMIN_SESSION_SECRET.',
+      error: `Tài khoản phụ huynh chưa khả dụng. ${SESSION_SECRET_ERROR}`,
     });
   }
   const userId = getParentUserId(req);
@@ -150,7 +154,7 @@ function parseRedirectTarget(value) {
 export function requireAdmin(req, res, next) {
   if (!isAdminConfigured()) {
     return res.status(503).json({
-      error: 'Tài khoản admin chưa được cấu hình. Thiết lập ADMIN_USERNAME và ADMIN_PASSWORD trong biến môi trường.',
+      error: `Tài khoản admin chưa khả dụng. Cần cấu hình ADMIN_USERNAME, ADMIN_PASSWORD và ADMIN_SESSION_SECRET tối thiểu 32 byte.`,
     });
   }
 
@@ -208,7 +212,7 @@ export function renderAdminLoginPage(message) {
   <main class="panel">
     <h1>Đăng nhập quản trị</h1>
     <p>Trang nhập dữ liệu chỉ dành cho quản trị viên.</p>
-    ${isAdminConfigured() ? '' : '<div class="error">Tài khoản admin chưa được cấu hình. Thiết lập ADMIN_USERNAME và ADMIN_PASSWORD trong biến môi trường.</div>'}
+    ${isAdminConfigured() ? '' : '<div class="error">Tài khoản admin chưa khả dụng. Cần cấu hình ADMIN_USERNAME, ADMIN_PASSWORD và ADMIN_SESSION_SECRET tối thiểu 32 byte.</div>'}
     ${!isAdminConfigured() ? '' : `<form method="POST" action="/api/admin/login">
       <input type="hidden" name="redirectTo" value="/import" />
       <label>
@@ -230,6 +234,10 @@ export function renderAdminLoginPage(message) {
 export function loginAdmin(req, res) {
   const { username, password, redirectTo } = req.body || {};
   const credentials = getAdminCredentials();
+
+  if (!isSessionSecretConfigured()) {
+    return res.status(503).json({ error: SESSION_SECRET_ERROR });
+  }
 
   if (!credentials.configured) {
     return res.status(503).json({ error: 'Tài khoản admin chưa được cấu hình.' });

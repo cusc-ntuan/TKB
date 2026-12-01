@@ -11,7 +11,7 @@ process.env.TURSO_DATABASE_URL = pathToFileURL(path.join(testDataDir, "study.db"
 process.env.TURSO_AUTH_TOKEN = "";
 process.env.ADMIN_USERNAME = "admin";
 process.env.ADMIN_PASSWORD = "test-password";
-process.env.ADMIN_SESSION_SECRET = "study-test-secret";
+process.env.ADMIN_SESSION_SECRET = "study-test-secret-with-at-least-32-bytes";
 process.env.ADMIN_COOKIE_NAME = "study_test_session";
 
 const [{ default: app }, { createAdminSessionToken }, db] = await Promise.all([
@@ -301,6 +301,27 @@ test("parent accounts require a configured session signing secret", async () => 
     assert.equal(registerResponse.status, 503);
     const studentsResponse = await fetch(`${baseUrl}/api/parents/students`);
     assert.equal(studentsResponse.status, 503);
+  } finally {
+    process.env.ADMIN_SESSION_SECRET = sessionSecret;
+  }
+});
+
+test("admin authentication requires a sufficiently long session signing secret", async () => {
+  const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+  delete process.env.ADMIN_SESSION_SECRET;
+  try {
+    const statusResponse = await fetch(`${baseUrl}/api/admin/session`);
+    assert.deepEqual(await statusResponse.json(), { authenticated: false, configured: false });
+
+    const loginResponse = await fetch(`${baseUrl}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "admin", password: "test-password" }),
+    });
+    assert.equal(loginResponse.status, 503);
+
+    const adminResponse = await fetch(`${baseUrl}/api/manage/students`);
+    assert.equal(adminResponse.status, 503);
   } finally {
     process.env.ADMIN_SESSION_SECRET = sessionSecret;
   }

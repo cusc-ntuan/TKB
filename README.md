@@ -17,6 +17,7 @@ Web app tra cứu thời khóa biểu theo lớp, giáo viên và học sinh, v�
 - Tìm lịch học theo lớp, giáo viên hoặc học sinh
 - Xem theo tuần hoặc theo ngày
 - Chia sẻ bộ lọc qua URL
+- Xuất lịch học buổi chiều còn lại trong tuần sang iOS Calendar, nhắc trước 30 phút
 - In / sao chép lịch hiện tại
 - Trang quản trị `/import` để nhập dữ liệu từ Excel, CSV hoặc JSON
 - Trang `/manage` chỉ đọc dành cho quản trị viên để xem thống kê và chi tiết thời khóa biểu của học sinh được thêm thủ công
@@ -50,8 +51,10 @@ TURSO_DATABASE_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-auth-token
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=your-strong-password
-ADMIN_SESSION_SECRET=your-random-secret
+ADMIN_SESSION_SECRET=<output-of-openssl-rand-hex-32>
 ```
+
+`ADMIN_SESSION_SECRET` must contain at least 32 bytes. Generate a unique value with `openssl rand -hex 32`; admin and parent-account sessions are disabled when it is missing or too short.
 
 ## Project structure
 
