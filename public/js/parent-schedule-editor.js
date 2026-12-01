@@ -3,6 +3,7 @@ import { subjectTheme } from "./timetable-view.js";
 const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
 const SESSIONS = ["Sáng", "Chiều", "Tối"];
 const PERIODS = Array.from({ length: 5 }, (_value, index) => String(index + 1));
+const EDITABLE_PERIODS = Array.from({ length: 12 }, (_value, index) => String(index + 1));
 const COMMON_SUBJECTS = [
   "Toán", "Ngữ văn", "Tiếng Anh", "Vật lý", "Hóa học", "Sinh học",
   "Lịch sử", "Địa lý", "Tin học", "Công nghệ", "GDCD", "Khoa học tự nhiên",
@@ -72,7 +73,7 @@ function quickAddMarkup() {
             </div>
           </fieldset>
           <label>Buổi<select data-quick-session>${optionList(SESSIONS, "Tối")}</select></label>
-          <label data-quick-period hidden>Tiết<select data-quick-period-select>${optionList(PERIODS, "1")}</select></label>
+          <label data-quick-period hidden>Tiết<select data-quick-period-select>${optionList(EDITABLE_PERIODS, "1")}</select></label>
           <div class="parent-quick-times" data-quick-times>
             <label>Giờ bắt đầu<input type="text" inputmode="text" placeholder="HH:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" title="Nhập giờ theo định dạng 24 giờ, ví dụ 18:30" data-quick-start /></label>
             <label>Giờ kết thúc<input type="text" inputmode="text" placeholder="HH:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" title="Nhập giờ theo định dạng 24 giờ, ví dụ 19:30" data-quick-end /></label>
@@ -153,21 +154,36 @@ function dropCellMarkup(day, session, period, personalLessons, schoolLessons, se
   </td>`;
 }
 
+function slotKey(day, session, period) {
+  return `${normalizeDay(day)}\u0000${session}\u0000${normalizePeriod(period)}`;
+}
+
+function groupLessonsBySlot(lessons) {
+  const grouped = new Map();
+  for (const lesson of lessons) {
+    const key = slotKey(lesson.thu, lesson.buoi, lesson.tiet);
+    const slot = grouped.get(key);
+    if (slot) slot.push(lesson);
+    else grouped.set(key, [lesson]);
+  }
+  return grouped;
+}
+
 function editorBoardMarkup(lessons, selectedId, schoolLessons) {
   const subjects = [...new Set([
     ...COMMON_SUBJECTS,
     ...lessons.map((lesson) => lesson.mon_hoc.trim()).filter(Boolean),
     ...schoolLessons.map((lesson) => lesson.mon_hoc.trim()).filter(Boolean),
   ])].sort((a, b) => a.localeCompare(b, "vi"));
-  const periodsForSession = (session) => [...new Set([
-    ...PERIODS,
-    ...lessons
-      .filter((lesson) => lesson.buoi === session)
-      .map((lesson) => normalizePeriod(lesson.tiet)),
-    ...schoolLessons
-      .filter((lesson) => lesson.buoi === session)
-      .map((lesson) => normalizePeriod(lesson.tiet)),
-  ])].sort((a, b) => {
+  const personalSlots = groupLessonsBySlot(lessons);
+  const schoolSlots = groupLessonsBySlot(schoolLessons);
+  const periodsBySession = new Map(
+    ["Sáng", "Chiều"].map((session) => [session, new Set(PERIODS)])
+  );
+  for (const lesson of [...lessons, ...schoolLessons]) {
+    periodsBySession.get(lesson.buoi)?.add(normalizePeriod(lesson.tiet));
+  }
+  const periodsForSession = (session) => [...(periodsBySession.get(session) || [])].sort((a, b) => {
     const first = Number.parseInt(a, 10);
     const second = Number.parseInt(b, 10);
     return (Number.isNaN(first) ? 99 : first) - (Number.isNaN(second) ? 99 : second);
@@ -182,12 +198,8 @@ function editorBoardMarkup(lessons, selectedId, schoolLessons) {
         day,
         session,
         period,
-        lessons.filter((lesson) =>
-          normalizeDay(lesson.thu) === day && lesson.buoi === session && normalizePeriod(lesson.tiet) === period
-        ),
-        schoolLessons.filter((lesson) =>
-          normalizeDay(lesson.thu) === day && lesson.buoi === session && normalizePeriod(lesson.tiet) === period
-        ),
+        personalSlots.get(slotKey(day, session, period)) || [],
+        schoolSlots.get(slotKey(day, session, period)) || [],
         selectedId
       )).join("");
       rows.push(`<tr><th scope="row">Buổi ${session}<small>Tiết ${period}</small></th>${cells}</tr>`);
@@ -197,8 +209,8 @@ function editorBoardMarkup(lessons, selectedId, schoolLessons) {
     day,
     "Tối",
     "1",
-    lessons.filter((lesson) => normalizeDay(lesson.thu) === day && lesson.buoi === "Tối"),
-    schoolLessons.filter((lesson) => normalizeDay(lesson.thu) === day && lesson.buoi === "Tối"),
+    personalSlots.get(slotKey(day, "Tối", "1")) || [],
+    schoolSlots.get(slotKey(day, "Tối", "1")) || [],
     selectedId
   )).join("")}</tr>`);
 
@@ -226,8 +238,8 @@ function editorBoardMarkup(lessons, selectedId, schoolLessons) {
       </div>
     </div>
     <div class="parent-editor-board-scroll">
-      <table class="parent-editor-table">
-        <thead><tr><th>Buổi / tiết</th>${DAYS.map((day) => `<th>${escapeHtml(day)}</th>`).join("")}</tr></thead>
+      <table class="parent-editor-table" aria-label="Thời khóa biểu tổng hợp">
+        <thead><tr><th scope="col">Buổi / tiết</th>${DAYS.map((day) => `<th scope="col">${escapeHtml(day)}</th>`).join("")}</tr></thead>
         <tbody>${rows.join("")}</tbody>
       </table>
     </div>
@@ -242,7 +254,7 @@ function lessonDialogMarkup() {
         <div class="parent-lesson-edit-grid">
           <label>Thứ<select name="thu" required>${optionList(DAYS, DAYS[0])}</select></label>
           <label>Buổi<select name="buoi" required>${optionList(SESSIONS, "Sáng")}</select></label>
-          <label data-edit-period>Tiết<select name="tiet" required>${optionList(PERIODS, "1")}</select></label>
+          <label data-edit-period>Tiết<select name="tiet" required>${optionList(EDITABLE_PERIODS, "1")}</select></label>
           <label class="parent-lesson-edit-subject">Môn học<input name="mon_hoc" maxlength="100" required /></label>
           <div class="parent-evening-times" data-edit-times hidden>
             <label>Giờ bắt đầu<input name="gio_bat_dau" type="text" inputmode="text" placeholder="HH:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" title="Nhập giờ theo định dạng 24 giờ, ví dụ 18:30" /></label>
@@ -285,7 +297,14 @@ async function requestJSON(url, options = {}) {
       ...options.headers,
     },
   });
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(response.ok
+      ? "Phản hồi từ máy chủ không hợp lệ."
+      : `Máy chủ trả về lỗi ${response.status}.`);
+  }
   if (!response.ok) throw new Error(data.error || "Không thể hoàn tất yêu cầu.");
   return data;
 }
@@ -347,7 +366,7 @@ function openLessonDialog(editor, lesson) {
   form.elements.mon_hoc.focus();
 }
 
-function addQuickLessons(form, lessons, status, onChange) {
+function addQuickLessons(form, lessons, onChange) {
   const quickAdd = form.querySelector(".parent-quick-add");
   const quickStatus = quickAdd.querySelector("[data-quick-status]");
   const subjectInput = quickAdd.querySelector("[data-quick-subject]");
@@ -415,7 +434,7 @@ function schedulePayload(lessons) {
   return lessons.map(({ id: _id, ...lesson }) => lesson);
 }
 
-async function initializeEditor(root, onSaved = async () => {}) {
+async function initializeEditor(root) {
   if (!root || root.dataset.editorInitialized) return;
   root.dataset.editorInitialized = "true";
   const loginPrompt = root.querySelector("#parent-schedule-login");
@@ -446,12 +465,9 @@ async function initializeEditor(root, onSaved = async () => {}) {
   }
 
   content.innerHTML = `
-    <div class="parent-home-editor-heading">
-      <div class="manage-intro"><p class="parent-kicker">LỊCH HỌC CÁ NHÂN</p><h2>Chỉnh sửa thời khóa biểu học thêm</h2><p>TKB trường chỉ xem; các tiết cá nhân có thể thêm, cập nhật, sao chép, xóa hoặc kéo đổi vị trí.</p></div>
-    </div>
     <label class="parent-home-student-select">
       <span class="parent-home-select-copy"><strong>Học sinh</strong><small>Chọn hồ sơ cần cập nhật</small></span>
-      <select data-parent-student-select>${students.map((student) => `<option value="${student.id}">${escapeHtml(student.ho_va_ten)} · ${escapeHtml(student.lop)}</option>`).join("")}</select>
+      <select data-parent-student-select>${students.map((student) => `<option value="${escapeHtml(student.id)}">${escapeHtml(student.ho_va_ten)} · ${escapeHtml(student.lop)}</option>`).join("")}</select>
     </label>
     <div data-parent-student-editor></div>
   `;
@@ -546,15 +562,8 @@ async function initializeEditor(root, onSaved = async () => {}) {
     if (event.target.matches("[data-quick-subject]") && event.key === "Enter") {
       event.preventDefault();
       const form = currentForm();
-      addQuickLessons(form, draftLessons, status, markChanged);
+      addQuickLessons(form, draftLessons, markChanged);
       return;
-    }
-    const card = event.target.closest?.("[data-editor-lesson]");
-    if (card && !event.target.closest("[data-lesson-action]")
-      && (event.key === "Enter" || event.key === " ")) {
-      event.preventDefault();
-      selectedLessonId = card.dataset.editorLesson;
-      updateSelectedLesson(currentForm(), selectedLessonId);
     }
   });
 
@@ -585,7 +594,7 @@ async function initializeEditor(root, onSaved = async () => {}) {
       return;
     }
     if (event.target.closest("[data-quick-add]")) {
-      addQuickLessons(form, draftLessons, status, markChanged);
+      addQuickLessons(form, draftLessons, markChanged);
       return;
     }
     const card = event.target.closest("[data-editor-lesson]");
@@ -741,11 +750,14 @@ async function initializeEditor(root, onSaved = async () => {}) {
     event.preventDefault();
     const student = selectedStudent();
     const button = form.querySelector("[data-save-schedule]");
+    form.inert = true;
+    form.setAttribute("aria-busy", "true");
+    studentSelect.disabled = true;
     button.disabled = true;
+    button.textContent = "Đang lưu...";
     setStatus(status, "Đang lưu thời khóa biểu...");
-    let result;
     try {
-      result = await requestJSON(`/api/parents/students/${student.id}`, {
+      const result = await requestJSON(`/api/parents/students/${student.id}`, {
         method: "PUT",
         body: JSON.stringify({
           ho_va_ten: student.ho_va_ten,
@@ -753,20 +765,17 @@ async function initializeEditor(root, onSaved = async () => {}) {
           lessons: schedulePayload(draftLessons),
         }),
       });
+      student.lessons = result.student.lessons;
+      setFormDirty(form, status, false);
+      renderEditorBoard(form, draftLessons, selectedLessonId, schoolLessons);
+      setStatus(status, result.message);
     } catch (error) {
       setStatus(status, error.message, true);
-      button.disabled = false;
-      return;
-    }
-    student.lessons = result.student.lessons || schedulePayload(draftLessons);
-    setFormDirty(form, status, false);
-    renderEditorBoard(form, draftLessons, selectedLessonId, schoolLessons);
-    setStatus(status, result.message);
-    try {
-      await onSaved();
-    } catch (error) {
-      setStatus(status, `Đã lưu thời khóa biểu nhưng chưa tải lại được trang chủ: ${error.message}`, true);
     } finally {
+      form.inert = false;
+      form.removeAttribute("aria-busy");
+      studentSelect.disabled = false;
+      button.textContent = form.dataset.dirty === "true" ? "Lưu thay đổi" : "Lưu thời khóa biểu";
       button.disabled = false;
     }
   });
