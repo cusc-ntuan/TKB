@@ -144,7 +144,7 @@ function eventForGroup(group, weekStart, weekEnd, earliestDate, nowDate, nowTime
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
     "DESCRIPTION:Chuẩn bị đi học buổi chiều",
-    "TRIGGER:-PT30M",
+    "TRIGGER:-PT45M",
     "END:VALARM",
     "END:VEVENT",
   ];

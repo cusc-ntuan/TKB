@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildAfternoonCalendar } from "../src/lib/calendar-export.js";
 
-test("exports one-off afternoon events in the current week with a 30-minute alarm", () => {
+test("exports one-off afternoon events in the current week with a 45-minute alarm", () => {
   const calendar = buildAfternoonCalendar([
     { thu: "Thứ 4", buoi: "Chiều", tiet: "1", mon_hoc: "Toán", lop: "10A", giao_vien: "GV A" },
     { thu: "Thứ 4", buoi: "Chiều", tiet: "3", mon_hoc: "Lý", lop: "10A" },
@@ -16,7 +16,7 @@ test("exports one-off afternoon events in the current week with a 30-minute alar
   assert.match(calendar, /DTSTART:20261202T055000Z/);
   assert.match(calendar, /DTEND:20261202T081500Z/);
   assert.doesNotMatch(calendar, /RRULE/);
-  assert.match(calendar, /TRIGGER:-PT30M/);
+  assert.match(calendar, /TRIGGER:-PT45M/);
   assert.match(calendar, /Tiết 1: Toán \(GV: GV A\)\\nTiết 3: Lý/);
   assert.equal((calendar.match(/BEGIN:VEVENT/g) || []).length, 1);
 });
