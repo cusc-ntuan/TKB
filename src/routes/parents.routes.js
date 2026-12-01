@@ -111,8 +111,8 @@ function registerParentsRoutes(app) {
       if (!user) return res.json({ authenticated: false });
       return res.json({ authenticated: true, user });
     } catch (error) {
-      console.error("[database] Không thể xác minh tài khoản phụ huynh", { error: error?.name || "Error" });
-      return res.status(500).json({ error: "Không thể xác minh tài khoản phụ huynh." });
+      console.error("[database] Không thể xác minh tài khoản", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể xác minh tài khoản." });
     }
   });
 
@@ -149,15 +149,15 @@ function registerParentsRoutes(app) {
       ]));
       return res.json({ authenticated: true, lessons, filters, students });
     } catch (error) {
-      console.error("[database] Không thể tải thời khóa biểu phụ huynh", { error: error?.name || "Error" });
-      return res.status(500).json({ error: "Không thể tải thời khóa biểu phụ huynh." });
+      console.error("[database] Không thể tải thời khóa biểu", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể tải thời khóa biểu." });
     }
   });
 
   app.post("/api/parents/register", async (req, res) => {
     if (!isSessionSecretConfigured()) {
       return res.status(503).json({
-        error: "Tài khoản phụ huynh chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
+        error: "Tài khoản chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
       });
     }
     if (isRateLimited(requestAddress(req), "register", 4)) {
@@ -178,15 +178,15 @@ function registerParentsRoutes(app) {
       if (error.message?.includes("UNIQUE constraint failed")) {
         return res.status(409).json({ error: "Tên đăng nhập đã được sử dụng." });
       }
-      console.error("[database] Không thể đăng ký tài khoản phụ huynh", { error: error?.name || "Error" });
-      return res.status(500).json({ error: "Không thể đăng ký tài khoản phụ huynh." });
+      console.error("[database] Không thể đăng ký tài khoản", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể đăng ký tài khoản." });
     }
   });
 
   app.post("/api/parents/login", async (req, res) => {
     if (!isSessionSecretConfigured()) {
       return res.status(503).json({
-        error: "Tài khoản phụ huynh chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
+        error: "Tài khoản chưa khả dụng. ADMIN_SESSION_SECRET cần được cấu hình tối thiểu 32 byte.",
       });
     }
     if (isRateLimited(requestAddress(req), "login", 12)) {
@@ -210,8 +210,8 @@ function registerParentsRoutes(app) {
       setParentCookie(res, user.id);
       return res.json({ authenticated: true, user: { id: user.id, username: user.username } });
     } catch (error) {
-      console.error("[database] Không thể đăng nhập tài khoản phụ huynh", { error: error?.name || "Error" });
-      return res.status(500).json({ error: "Không thể đăng nhập tài khoản phụ huynh." });
+      console.error("[database] Không thể đăng nhập tài khoản", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể đăng nhập tài khoản." });
     }
   });
 
@@ -224,7 +224,7 @@ function registerParentsRoutes(app) {
     try {
       res.json(await listParentStudents(req.parentUserId));
     } catch (error) {
-      console.error("[database] Không thể tải hồ sơ học sinh của phụ huynh", { error: error?.name || "Error" });
+      console.error("[database] Không thể tải hồ sơ học sinh của", { error: error?.name || "Error" });
       res.status(500).json({ error: "Không thể tải danh sách học sinh." });
     }
   });
@@ -243,7 +243,7 @@ function registerParentsRoutes(app) {
       if (error.message?.includes("UNIQUE constraint failed")) {
         return res.status(409).json({ error: "Học sinh này đã có trong tài khoản." });
       }
-      console.error("[database] Không thể thêm học sinh cho phụ huynh", { error: error?.name || "Error" });
+      console.error("[database] Không thể thêm học sinh cho", { error: error?.name || "Error" });
       return res.status(500).json({ error: "Không thể thêm học sinh." });
     }
   });

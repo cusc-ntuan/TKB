@@ -509,7 +509,8 @@ footer {
 }
 
 .admin-link svg,
-.github-link svg { display: block; }
+.github-link svg,
+.parent-link svg { display: block; }
 
 .admin-page-shortcut {
   display: inline-flex;

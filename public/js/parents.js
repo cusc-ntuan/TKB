@@ -167,7 +167,7 @@ function selectAuthMode(mode) {
     tab.setAttribute("aria-selected", String(active));
   });
   $("parent-auth-submit").textContent = mode === "register" ? "Tạo tài khoản" : "Đăng nhập";
-  $("parent-auth-form-title").textContent = mode === "register" ? "Tạo tài khoản phụ huynh" : "Đăng nhập";
+  $("parent-auth-form-title").textContent = mode === "register" ? "Tạo tài khoản" : "Đăng nhập";
   $("parent-password").autocomplete = mode === "register" ? "new-password" : "current-password";
   $("parent-auth-hint").textContent = mode === "register"
     ? "Từ 3–32 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang."

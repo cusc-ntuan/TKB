@@ -137,11 +137,11 @@ export function getParentUserId(req) {
 export function requireParent(req, res, next) {
   if (!isSessionSecretConfigured()) {
     return res.status(503).json({
-      error: `Tài khoản phụ huynh chưa khả dụng. ${SESSION_SECRET_ERROR}`,
+      error: `Tài khoản chưa khả dụng. ${SESSION_SECRET_ERROR}`,
     });
   }
   const userId = getParentUserId(req);
-  if (!userId) return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản phụ huynh.' });
+  if (!userId) return res.status(401).json({ error: 'Vui lòng đăng nhập.' });
   req.parentUserId = userId;
   return next();
 }
