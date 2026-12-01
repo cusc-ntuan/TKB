@@ -100,7 +100,7 @@ function stableHash(value) {
   return (hash >>> 0).toString(16);
 }
 
-function eventForGroup(group, weekStart, weekEnd, earliestDate, now, nowTime) {
+function eventForGroup(group, weekStart, weekEnd, earliestDate, nowDate, nowTime, dtstamp) {
   const day = DAYS.find((item) => item.names.includes(group.day));
   if (!day) return null;
 
@@ -122,7 +122,7 @@ function eventForGroup(group, weekStart, weekEnd, earliestDate, now, nowTime) {
 
   const start = lessons[0].start;
   const date = weekdayInWeek(weekStart, day.index);
-  if (date < earliestDate || date > weekEnd || (date === now && start <= nowTime)) return null;
+  if (date < earliestDate || date > weekEnd || (date === nowDate && start <= nowTime)) return null;
   const end = lessons.reduce((latest, item) => item.end > latest ? item.end : latest, lessons[0].end);
   const description = lessons.map(({ lesson, period }) => {
     const details = [
@@ -136,7 +136,7 @@ function eventForGroup(group, weekStart, weekEnd, earliestDate, now, nowTime) {
   const lines = [
     "BEGIN:VEVENT",
     `UID:${uid}`,
-    `DTSTAMP:${utcDateTime(now, "00:00")}`,
+    `DTSTAMP:${dtstamp}`,
     `DTSTART:${utcDateTime(date, start)}`,
     `DTEND:${utcDateTime(date, end)}`,
     `SUMMARY:${escapeText(title)}`,
@@ -154,10 +154,27 @@ function eventForGroup(group, weekStart, weekEnd, earliestDate, now, nowTime) {
 function buildAfternoonCalendar(lessons, {
   effectiveDate = "",
   now = new Date(),
+  timeZone = "",
   entityLabel = "",
 } = {}) {
-  const nowDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const zonedParts = timeZone
+    ? Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now).map(({ type, value }) => [type, value]))
+    : null;
+  const nowDate = zonedParts
+    ? `${zonedParts.year}-${zonedParts.month}-${zonedParts.day}`
+    : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const nowTime = zonedParts
+    ? `${zonedParts.hour}:${zonedParts.minute}`
+    : `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const dtstamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const anchor = normalizeDate(effectiveDate, nowDate);
   const weekStart = mondayOfWeek(nowDate);
   const weekEnd = addDays(weekStart, 6);
@@ -174,7 +191,7 @@ function buildAfternoonCalendar(lessons, {
   }
 
   const events = [...groups.values()]
-    .map((group) => eventForGroup(group, weekStart, weekEnd, earliestDate, nowDate, nowTime))
+    .map((group) => eventForGroup(group, weekStart, weekEnd, earliestDate, nowDate, nowTime, dtstamp))
     .filter(Boolean)
     .flat();
   if (!events.length) return "";

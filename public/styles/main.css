@@ -68,7 +68,7 @@ body {
 .upload:hover, #reload:hover, #print:hover, #open-feedback:hover, #today:hover, #share-link:hover, #open-parent-schedule-editor:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
 #today, #share-link { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
 #today { padding: 8px 12px; }
-#share-link { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; }
+#share-link { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; text-decoration: none; }
 .mode-filter > #share-link { flex: 0 0 42px; }
 .share-icon { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 

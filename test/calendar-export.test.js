@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAfternoonCalendar } from "../public/js/calendar-export.js";
+import { buildAfternoonCalendar } from "../src/lib/calendar-export.js";
 
 test("exports one-off afternoon events in the current week with a 30-minute alarm", () => {
   const calendar = buildAfternoonCalendar([
@@ -65,4 +65,20 @@ test("uses a supplied lesson time and escapes text for iCalendar", () => {
   assert.match(calendar, /SUMMARY:Đi học buổi chiều - 10A/);
   assert.doesNotMatch(calendar, /RRULE|BYDAY/);
   assert.match(calendar, /Toán\\, Lý\\; Hóa\\\\Sinh/);
+});
+
+test("builds a complete CRLF calendar using the requested timezone", () => {
+  const calendar = buildAfternoonCalendar([
+    { thu: "Thứ 4", buoi: "Chiều", tiet: "1", mon_hoc: "Toán", lop: "10A" },
+  ], {
+    now: new Date("2026-12-01T10:00:00.000Z"),
+    timeZone: "Asia/Ho_Chi_Minh",
+    entityLabel: "10A",
+  });
+
+  assert.ok(calendar.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+  assert.ok(calendar.endsWith("END:VCALENDAR\r\n"));
+  assert.doesNotMatch(calendar, /(?<!\r)\n/);
+  assert.match(calendar, /PRODID:/);
+  assert.match(calendar, /BEGIN:VEVENT\r\nUID:[^\r\n]+\r\nDTSTAMP:20261201T100000Z\r\nDTSTART:20261202T055000Z\r\nDTEND:20261202T063500Z\r\nSUMMARY:Đi học buổi chiều - 10A\r\n/);
 });

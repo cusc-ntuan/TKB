@@ -1,6 +1,5 @@
 import { clearCachedLessons, requestJSON as fetchJSON, resolveDefaultDay } from "./utils.js?v=__ASSET_VERSION__";
 import { bindTimetableInteractions, renderTimetableView, sameDay, subjectTheme } from "./timetable-view.js?v=__ASSET_VERSION__";
-import { buildAfternoonCalendar } from "./calendar-export.js?v=__ASSET_VERSION__";
 
 const DATE_EFFECTIVE = "19/10/2026";
 
@@ -393,6 +392,16 @@ function lessonsQueryParams(entity = selectedEntity()) {
   return params;
 }
 
+function updateCalendarLink(entity = selectedEntity()) {
+  const link = $("share-link");
+  if (!link || !entity) return;
+  const params = new URLSearchParams({
+    mode: state.mode,
+    [state.mode]: entity,
+  });
+  link.href = `/api/calendar/afternoon.ics?${params}`;
+}
+
 function readCachedLessons(params) {
   try {
     const parsed = JSON.parse(localStorage.getItem(LESSONS_CACHE_KEY) || "null");
@@ -418,6 +427,7 @@ function writeCachedLessons(params, lessons) {
 function paintCachedLessons() {
   const entity = selectedEntity();
   if (!entity) return false;
+  updateCalendarLink(entity);
   const cached = readCachedLessons(lessonsQueryParams(entity));
   if (!cached) return false;
   state.lessons = cached;
@@ -524,6 +534,7 @@ async function loadLessons() {
   state.learnedLessonsByStudent = new Map();
   saveFilters();
   const entity = selectedEntity();
+  updateCalendarLink(entity);
   const params = lessonsQueryParams(entity);
   updatePrintHeading(entity);
 
@@ -787,6 +798,7 @@ if (entityControl) {
   entityControl.addEventListener("change", loadLessons);
   entityControl.addEventListener("input", (e) => {
     if (e.target.id !== "entity") return;
+    updateCalendarLink();
     clearTimeout(e.target._t);
     e.target._t = setTimeout(loadLessons, 220);
   });
@@ -839,64 +851,18 @@ function visibleLessons() {
     : state.lessons;
 }
 
-function downloadCalendarFile(file) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 const shareLinkBtn = $("share-link");
 if (shareLinkBtn) {
-  shareLinkBtn.addEventListener("click", async () => {
+  shareLinkBtn.addEventListener("click", (event) => {
     saveFilters();
     const entity = selectedEntity();
     if (!entity) {
+      event.preventDefault();
       showFlash(`Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} trước khi thêm lịch.`, true);
       return;
     }
 
-    shareLinkBtn.disabled = true;
-    try {
-      const params = new URLSearchParams({ [state.mode]: entity, buoi: "Chiều" });
-      const lessons = await fetchJSON(`/api/lessons?${params}`);
-      const calendar = buildAfternoonCalendar([
-        ...lessons,
-        ...filterParentLessons(params),
-      ], {
-        effectiveDate: state.effectiveDate,
-        entityLabel: entity,
-      });
-      if (!calendar) {
-        showFlash("Không còn tiết học buổi chiều trong tuần này để thêm vào lịch.", true);
-        return;
-      }
-
-      const safeEntity = entity.replace(/[^\p{L}\p{N}-]+/gu, "-").replace(/^-|-$/g, "");
-      const file = new File(
-        [calendar],
-        `thoi-khoa-bieu-buoi-chieu-${safeEntity || "lich"}.ics`,
-        { type: "text/calendar;charset=utf-8" }
-      );
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        await navigator.share({
-          title: "Lịch học buổi chiều",
-          text: "Lịch học buổi chiều trong tuần này, nhắc trước 30 phút.",
-          files: [file],
-        });
-        showFlash("Đã chia sẻ tệp lịch. Chọn Lịch để thêm sự kiện.");
-      } else {
-        downloadCalendarFile(file);
-        showFlash("Đã tải tệp lịch. Mở tệp bằng ứng dụng Lịch để thêm sự kiện.");
-      }
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      showFlash(error.message, true);
-    } finally {
-      shareLinkBtn.disabled = false;
-    }
+    updateCalendarLink(entity);
   });
 }
 
