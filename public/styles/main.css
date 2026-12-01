@@ -363,12 +363,6 @@ table.grid.timetable-day-grid { min-width: 0; }
 }
 .grid th:not(:first-child), .grid td:not(:first-child) { width: 156px; }
 .grid td { background: #ffffff; height: 128px; }
-.grid td[data-drop-target] { transition: background-color 200ms ease, outline-color 200ms ease; }
-.grid td.drop-target-highlight {
-  outline: 2px dashed #2563eb;
-  outline-offset: -5px;
-  background: #eff6ff !important;
-}
 .grid td:first-child strong { display: block; }
 .grid td:first-child small { display: block; margin-top: 3px; color: var(--muted); font-size: 0.7rem; font-weight: 500; }
 .timetable-day-grid td:first-child small { white-space: nowrap; }
@@ -430,7 +424,7 @@ table.grid.timetable-day-grid { min-width: 0; }
 .timetable-day-heading { padding: 2px 2px 4px; }
 .timetable-day-heading h2 { margin: 0; font-size: 1.05rem; }
 .timetable-day-heading p { margin: 3px 0 0; color: var(--muted); font-size: 0.8rem; }
-.timetable-day-grid td[data-drop-target] { min-height: 100px; }
+.timetable-day-grid td { min-height: 100px; }
 .tag {
   display: inline-block;
   margin-top: 6px;

@@ -38,7 +38,8 @@ test("day timetable presents morning, lunch, afternoon, and evening in order", (
 
   assert.ok(morning >= 0 && morning < lunch);
   assert.ok(lunch < afternoon && afternoon < evening);
-  assert.match(timetable, /data-drop-target/);
+  assert.doesNotMatch(timetable, /draggable=/);
+  assert.doesNotMatch(timetable, /data-drop-target/);
 });
 
 test("CN day view includes lessons stored as either Sunday name", () => {

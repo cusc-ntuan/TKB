@@ -1,5 +1,5 @@
 import { clearCachedLessons, requestJSON as fetchJSON, resolveDefaultDay } from "./utils.js?v=__ASSET_VERSION__";
-import { bindTimetableInteractions, renderTimetableView, sameDay, subjectTheme } from "./timetable-view.js?v=__ASSET_VERSION__";
+import { renderTimetableView, sameDay, subjectTheme } from "./timetable-view.js?v=__ASSET_VERSION__";
 
 const DATE_EFFECTIVE = "19/10/2026";
 
@@ -629,9 +629,6 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
   });
   addLearnedLessonActions(board);
   bindLearnedLessonActions(board);
-  bindTimetableInteractions(board, () => {
-    showFlash("Kéo-thả chỉ làm nổi bật ô đích; thời khóa biểu chưa thay đổi.");
-  });
 }
 
 function addLearnedLessonActions(board) {

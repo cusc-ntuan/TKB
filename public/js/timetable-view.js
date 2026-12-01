@@ -111,7 +111,7 @@ function lessonCard(lesson, mode) {
   const description = detail ? `<p>${escapeHtml(detail)}</p>` : "";
   const note = lesson.ghi_chu ? `<p>${escapeHtml(lesson.ghi_chu)}</p>` : "";
   const type = lesson.loai_tiet ? `<span class="tag">${escapeHtml(lesson.loai_tiet)}</span>` : "";
-  return `<article class="lesson" style="--subject-color:${theme.color};--subject-soft:${theme.soft}" draggable="${mode === "parent" ? "false" : "true"}" data-timetable-card
+  return `<article class="lesson" style="--subject-color:${theme.color};--subject-soft:${theme.soft}" data-timetable-card
     data-lesson-day="${escapeHtml(lesson.thu)}"
     data-lesson-class="${escapeHtml(lesson.lop)}"
     data-lesson-session="${escapeHtml(lesson.buoi)}"
@@ -145,7 +145,7 @@ function renderCards(items, mode, sortByTime = false) {
 }
 
 function renderCell(day, session, period, items, mode, sortByTime = false) {
-  return `<td data-drop-target data-day="${escapeHtml(day)}" data-session="${escapeHtml(session)}" data-period="${escapeHtml(period)}">${renderCards(items, mode, sortByTime)}</td>`;
+  return `<td data-day="${escapeHtml(day)}" data-session="${escapeHtml(session)}" data-period="${escapeHtml(period)}">${renderCards(items, mode, sortByTime)}</td>`;
 }
 
 function sessionClass(session) {
@@ -290,54 +290,4 @@ function renderTimetableView(lessons, {
   return renderWeekView(lessons, mode);
 }
 
-function bindTimetableInteractions(root, onDropPreview = () => {}) {
-  if (!root || root.dataset.timetableInteractionsBound) return;
-  root.dataset.timetableInteractionsBound = "true";
-  let dragging = false;
-
-  const clearTargets = () => {
-    root.querySelectorAll(".drop-target-highlight").forEach((target) => {
-      target.classList.remove("drop-target-highlight");
-    });
-  };
-
-  root.addEventListener("dragstart", (event) => {
-    const source = event.target.closest?.("[data-timetable-card]");
-    if (!source || !root.contains(source)) return;
-    dragging = true;
-    root.classList.add("is-dragging");
-    event.dataTransfer?.setData("text/plain", source.querySelector("h3")?.textContent || "");
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
-  });
-
-  root.addEventListener("dragover", (event) => {
-    const target = event.target.closest?.("[data-drop-target]");
-    if (!dragging || !target || !root.contains(target)) return;
-    event.preventDefault();
-    clearTargets();
-    target.classList.add("drop-target-highlight");
-  });
-
-  root.addEventListener("dragleave", (event) => {
-    const target = event.target.closest?.("[data-drop-target]");
-    if (target && !target.contains(event.relatedTarget)) target.classList.remove("drop-target-highlight");
-  });
-
-  root.addEventListener("drop", (event) => {
-    const target = event.target.closest?.("[data-drop-target]");
-    if (!dragging || !target || !root.contains(target)) return;
-    event.preventDefault();
-    clearTargets();
-    dragging = false;
-    root.classList.remove("is-dragging");
-    onDropPreview(target);
-  });
-
-  root.addEventListener("dragend", () => {
-    dragging = false;
-    clearTargets();
-    root.classList.remove("is-dragging");
-  });
-}
-
-export { bindTimetableInteractions, renderTimetableView, sameDay, subjectTheme };
+export { renderTimetableView, sameDay, subjectTheme };
