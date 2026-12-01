@@ -10,7 +10,7 @@
 </head>
 <body>
   <div class="bg"></div>
-  <header class="top">
+  <header class="top parent-top schedule-edit-top">
     <div class="brand">
       <a class="mark" href="/" aria-label="Về trang chủ">TKB</a>
       <div>
@@ -29,8 +29,14 @@
     </nav>
     <section id="parent-schedule-editor" class="parent-home-schedule" aria-label="Cập nhật thời khóa biểu">
       <div class="parent-home-schedule-content">
-        <div id="parent-schedule-login" class="manage-intro">
-          <p>Đăng nhập <a href="/parents">tài khoản phụ huynh</a> để cập nhật thời khóa biểu học thêm.</p>
+        <div id="parent-schedule-login" class="schedule-edit-login-card">
+          <div class="schedule-edit-login-mark" aria-hidden="true">TKB</div>
+          <div>
+            <p class="parent-kicker">CẬP NHẬT THỜI KHÓA BIỂU</p>
+            <h2>Quản lý lịch học thêm</h2>
+            <p>Đăng nhập tài khoản phụ huynh để thêm, sắp xếp và lưu thời khóa biểu riêng cho từng học sinh.</p>
+            <a href="/parents">Đăng nhập hoặc tạo tài khoản phụ huynh</a>
+          </div>
         </div>
         <div id="parent-schedule-editor-content" hidden></div>
         <p id="parent-schedule-status" class="manage-status" role="status" aria-live="polite"></p>

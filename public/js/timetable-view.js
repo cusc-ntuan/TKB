@@ -111,7 +111,13 @@ function lessonCard(lesson, mode) {
   const description = detail ? `<p>${escapeHtml(detail)}</p>` : "";
   const note = lesson.ghi_chu ? `<p>${escapeHtml(lesson.ghi_chu)}</p>` : "";
   const type = lesson.loai_tiet ? `<span class="tag">${escapeHtml(lesson.loai_tiet)}</span>` : "";
-  return `<article class="lesson" style="--subject-color:${theme.color};--subject-soft:${theme.soft}" draggable="${mode === "parent" ? "false" : "true"}" data-timetable-card>
+  return `<article class="lesson" style="--subject-color:${theme.color};--subject-soft:${theme.soft}" draggable="${mode === "parent" ? "false" : "true"}" data-timetable-card
+    data-lesson-day="${escapeHtml(lesson.thu)}"
+    data-lesson-class="${escapeHtml(lesson.lop)}"
+    data-lesson-session="${escapeHtml(lesson.buoi)}"
+    data-lesson-period="${escapeHtml(lesson.tiet)}"
+    data-lesson-subject="${escapeHtml(lesson.mon_hoc)}"
+    data-lesson-teacher="${escapeHtml(lesson.giao_vien)}">
     <h3>${escapeHtml(subject)}</h3>
     ${time}
     ${description}

@@ -1,11 +1,5 @@
 const $ = (id) => document.getElementById(id);
 const detailCache = new Map();
-const statusLabels = {
-  present: "Có mặt",
-  absent: "Vắng",
-  late: "Đi trễ",
-  excused: "Vắng có phép",
-};
 
 async function requestJSON(url) {
   const response = await fetch(url, { cache: "no-store" });
@@ -32,11 +26,6 @@ function renderSummary(summary) {
   const metrics = [
     ["Học sinh", summary.totalStudents],
     ["Tiết học", summary.totalLessons],
-    ["Buổi đã điểm danh", summary.totalAttendance],
-    ["Có mặt", summary.present],
-    ["Vắng", summary.absent],
-    ["Đi trễ", summary.late],
-    ["Vắng có phép", summary.excused],
   ];
   const container = $("overview-summary");
   container.replaceChildren(...metrics.map(([label, value]) => {
@@ -69,7 +58,7 @@ function makeTable(headers, rows, emptyMessage) {
 }
 
 function renderDetails(container, details) {
-  const { student, totals, lessons, records } = details;
+  const { student, lessons } = details;
   const fragment = document.createDocumentFragment();
   fragment.append(makeElement("h4", "", "Thời khóa biểu"));
   fragment.append(makeTable(
@@ -87,20 +76,6 @@ function renderDetails(container, details) {
       lesson.ghi_chu,
     ]),
     "Học sinh chưa có thời khóa biểu."
-  ));
-  fragment.append(makeElement("h4", "", `Điểm danh · ${totals.total} buổi`));
-  const attendanceTotals = makeElement("p", "admin-attendance-totals",
-    `Có mặt ${totals.present} · Vắng ${totals.absent} · Đi trễ ${totals.late} · Vắng có phép ${totals.excused}`);
-  fragment.append(attendanceTotals);
-  fragment.append(makeTable(
-    ["Ngày", "Buổi", "Trạng thái", "Ghi chú"],
-    records.map((record) => [
-      record.date,
-      record.session,
-      statusLabels[record.status] || record.status,
-      record.note,
-    ]),
-    "Chưa có dữ liệu điểm danh."
   ));
   container.replaceChildren(fragment);
   container.setAttribute("aria-label", `Chi tiết ${student.ho_va_ten}, lớp ${student.lop}`);
@@ -124,7 +99,7 @@ function renderStudents(students) {
       makeElement("p", "manage-muted", `Lớp ${student.lop}`)
     );
     const counts = makeElement("p", "admin-student-counts",
-      `${student.lessons} tiết học · ${student.attendance} buổi điểm danh`);
+      `${student.lessons} tiết học`);
     const button = makeElement("button", "secondary-button", "Xem chi tiết");
     button.type = "button";
     button.dataset.studentId = String(student.id);

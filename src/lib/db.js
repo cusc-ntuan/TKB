@@ -166,15 +166,16 @@ async function initialize() {
           gio_bat_dau TEXT NOT NULL DEFAULT '',
           gio_ket_thuc TEXT NOT NULL DEFAULT ''
         )`],
-        [`CREATE TABLE IF NOT EXISTS student_attendance (
+        [`CREATE TABLE IF NOT EXISTS parent_lesson_attendance (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           student_id INTEGER NOT NULL,
           session_date TEXT NOT NULL,
           session TEXT NOT NULL,
-          status TEXT NOT NULL,
-          note TEXT NOT NULL DEFAULT '',
-          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          UNIQUE(student_id, session_date, session)
+          period TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          teacher TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(student_id, session_date, session, period, subject, teacher)
         )`],
         ["INSERT OR IGNORE INTO app_metadata (key, value) VALUES ('dataset_updated_at', '')"],
         ["INSERT OR IGNORE INTO app_metadata (key, value) VALUES ('effective_date', '')"],
@@ -183,6 +184,7 @@ async function initialize() {
         ["CREATE INDEX IF NOT EXISTS idx_lessons_phong ON lessons(phong_hoc)"],
         ["CREATE INDEX IF NOT EXISTS idx_lessons_ten ON lessons(ho_va_ten)"],
         ["CREATE INDEX IF NOT EXISTS idx_lessons_thu ON lessons(thu)"],
+        ["CREATE INDEX IF NOT EXISTS idx_parent_lesson_attendance_student_date ON parent_lesson_attendance(student_id, session_date)"],
       ], "write");
 
       const manualLessonColumns = await client.execute("PRAGMA table_info(manual_lessons)");
@@ -417,27 +419,11 @@ async function getAdminStudentOverview() {
       SELECT student_id, COUNT(*) AS total
       FROM manual_lessons
       GROUP BY student_id
-    ),
-    attendance_totals AS (
-      SELECT student_id,
-        COUNT(*) AS total,
-        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) AS present,
-        SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) AS absent,
-        SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) AS late,
-        SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) AS excused
-      FROM student_attendance
-      GROUP BY student_id
     )
     SELECT s.id, s.ho_va_ten, s.lop,
-      COALESCE(l.total, 0) AS lessons,
-      COALESCE(a.total, 0) AS attendance,
-      COALESCE(a.present, 0) AS present,
-      COALESCE(a.absent, 0) AS absent,
-      COALESCE(a.late, 0) AS late,
-      COALESCE(a.excused, 0) AS excused
+      COALESCE(l.total, 0) AS lessons
     FROM manual_students s
     LEFT JOIN lesson_totals l ON l.student_id = s.id
-    LEFT JOIN attendance_totals a ON a.student_id = s.id
     ORDER BY s.ho_va_ten COLLATE NOCASE, s.lop
   `);
   const students = result.rows.map((row) => ({
@@ -445,30 +431,12 @@ async function getAdminStudentOverview() {
     ho_va_ten: row.ho_va_ten,
     lop: row.lop,
     lessons: Number(row.lessons),
-    attendance: Number(row.attendance),
-    present: Number(row.present),
-    absent: Number(row.absent),
-    late: Number(row.late),
-    excused: Number(row.excused),
   }));
   const summary = students.reduce((totals, student) => {
     totals.totalStudents += 1;
     totals.totalLessons += student.lessons;
-    totals.totalAttendance += student.attendance;
-    totals.present += student.present;
-    totals.absent += student.absent;
-    totals.late += student.late;
-    totals.excused += student.excused;
     return totals;
-  }, {
-    totalStudents: 0,
-    totalLessons: 0,
-    totalAttendance: 0,
-    present: 0,
-    absent: 0,
-    late: 0,
-    excused: 0,
-  });
+  }, { totalStudents: 0, totalLessons: 0 });
   return { summary, students };
 }
 
@@ -481,25 +449,19 @@ async function getAdminStudentDetails(studentId) {
   if (!studentResult.rows.length) return null;
 
   const student = studentResult.rows[0];
-  const [lessonResult, attendanceResult] = await Promise.all([
-    client.execute({
-      sql: `SELECT thu, buoi, tiet, mon_hoc, phong_hoc, giao_vien, loai_tiet, ghi_chu,
-          gio_bat_dau, gio_ket_thuc
-        FROM manual_lessons WHERE student_id = ?
-        ORDER BY thu, buoi, CAST(tiet AS INTEGER), gio_bat_dau`,
-      args: [studentId],
-    }),
-    client.execute({
-      sql: `SELECT session_date, session, status, note
-        FROM student_attendance WHERE student_id = ?
-        ORDER BY session_date DESC, session`,
-      args: [studentId],
-    }),
-  ]);
-  const report = buildAttendanceReport(student, attendanceResult.rows);
+  const lessonResult = await client.execute({
+    sql: `SELECT thu, buoi, tiet, mon_hoc, phong_hoc, giao_vien, loai_tiet, ghi_chu,
+        gio_bat_dau, gio_ket_thuc
+      FROM manual_lessons WHERE student_id = ?
+      ORDER BY thu, buoi, CAST(tiet AS INTEGER), gio_bat_dau`,
+    args: [studentId],
+  });
   return {
-    ...report,
-    student: { id: Number(student.id), ...report.student },
+    student: {
+      id: Number(student.id),
+      ho_va_ten: student.ho_va_ten,
+      lop: student.lop,
+    },
     lessons: lessonResult.rows.map((row) => rowToObject(row, [
       "thu", "buoi", "tiet", "mon_hoc", "phong_hoc", "giao_vien", "loai_tiet", "ghi_chu",
       "gio_bat_dau", "gio_ket_thuc",
@@ -638,7 +600,7 @@ async function removeParentStudent(userId, studentId) {
     });
     if (!result.rows.length) throw new Error("Không tìm thấy học sinh trong tài khoản này.");
     await transaction.execute({
-      sql: "DELETE FROM student_attendance WHERE student_id = ?",
+      sql: "DELETE FROM parent_lesson_attendance WHERE student_id = ?",
       args: [studentId],
     });
     await transaction.execute({
@@ -678,98 +640,114 @@ async function addManualLessons(studentId, rows) {
   return { added: rows.length };
 }
 
-async function getAttendanceForDate(sessionDate, session) {
-  await initialize();
-  const result = await client.execute({
-    sql: `SELECT s.id AS student_id, s.ho_va_ten, s.lop, a.status, a.note
-      FROM manual_students s
-      LEFT JOIN student_attendance a
-        ON a.student_id = s.id AND a.session_date = ? AND a.session = ?
-      ORDER BY s.ho_va_ten COLLATE NOCASE, s.lop`,
-    args: [sessionDate, session],
-  });
-  return result.rows.map((row) => ({
-    studentId: Number(row.student_id),
-    ho_va_ten: row.ho_va_ten,
-    lop: row.lop,
-    status: row.status || "",
-    note: row.note || "",
-  }));
-}
-
-async function saveAttendance(sessionDate, session, records) {
-  await initialize();
-  if (records.length) {
-    const placeholders = records.map(() => "?").join(", ");
-    const validStudents = await client.execute({
-      sql: `SELECT id FROM manual_students WHERE id IN (${placeholders})`,
-      args: records.map((record) => record.studentId),
-    });
-    if (validStudents.rows.length !== records.length) {
-      throw new Error("Danh sách học sinh điểm danh không hợp lệ.");
-    }
-  }
-  const transaction = await client.transaction("write");
-  try {
-    for (const record of records) {
-      if (!record.status) {
-        await transaction.execute({
-          sql: "DELETE FROM student_attendance WHERE student_id = ? AND session_date = ? AND session = ?",
-          args: [record.studentId, sessionDate, session],
-        });
-        continue;
-      }
-      await transaction.execute({
-        sql: `INSERT INTO student_attendance (student_id, session_date, session, status, note, updated_at)
-          VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-          ON CONFLICT(student_id, session_date, session) DO UPDATE SET
-            status = excluded.status, note = excluded.note, updated_at = CURRENT_TIMESTAMP`,
-        args: [record.studentId, sessionDate, session, record.status, record.note],
-      });
-    }
-    await transaction.commit();
-  } catch (error) {
-    await transaction.rollback();
-    throw error;
-  }
-  return { saved: records.length };
-}
-
-async function getParentAttendanceForStudent(userId, studentId) {
+async function getParentLearnedLessonsForStudent(userId, studentId) {
   await initialize();
   const studentResult = await client.execute({
     sql: "SELECT id, ho_va_ten, lop FROM manual_students WHERE id = ? AND owner_user_id = ?",
     args: [studentId, userId],
   });
   if (!studentResult.rows.length) return null;
-  const attendanceResult = await client.execute({
-    sql: `SELECT session_date, session, status, note
-      FROM student_attendance WHERE student_id = ?
-      ORDER BY session_date DESC, session`,
+  const learnedLessonsResult = await client.execute({
+    sql: `SELECT session_date, session, period, subject, teacher
+      FROM parent_lesson_attendance lesson
+      WHERE student_id = ?
+        AND id = (
+          SELECT MIN(previous.id)
+          FROM parent_lesson_attendance previous
+          WHERE previous.student_id = lesson.student_id
+            AND previous.session_date = lesson.session_date
+            AND previous.session = lesson.session
+            AND TRIM(REPLACE(LOWER(previous.period), 'tiết', ''))
+              = TRIM(REPLACE(LOWER(lesson.period), 'tiết', ''))
+        )
+      ORDER BY session_date DESC, session, period, subject, teacher`,
     args: [studentId],
   });
-  return buildAttendanceReport(studentResult.rows[0], attendanceResult.rows);
+  return {
+    learnedLessons: learnedLessonsResult.rows.map((row) => ({
+      date: row.session_date,
+      session: row.session,
+      period: row.period,
+      subject: row.subject,
+      teacher: row.teacher,
+    })),
+  };
 }
 
-function buildAttendanceReport(student, attendanceRows) {
-  const records = attendanceRows.map((row) => ({
-    date: row.session_date,
-    session: row.session,
-    status: row.status,
-    note: row.note,
-  }));
-  const totals = {
-    total: records.length,
-    present: records.filter((row) => row.status === "present").length,
-    absent: records.filter((row) => row.status === "absent").length,
-    late: records.filter((row) => row.status === "late").length,
-    excused: records.filter((row) => row.status === "excused").length,
-  };
-  return {
-    student: { ho_va_ten: student.ho_va_ten, lop: student.lop },
-    totals,
-    records,
-  };
+async function recordParentLearnedLesson(userId, studentId, lesson) {
+  await initialize();
+  const transaction = await client.transaction("write");
+  try {
+    const studentResult = await transaction.execute({
+      sql: "SELECT ho_va_ten, lop FROM manual_students WHERE id = ? AND owner_user_id = ?",
+      args: [studentId, userId],
+    });
+    if (!studentResult.rows.length) {
+      throw new Error("Không tìm thấy học sinh trong tài khoản này.");
+    }
+
+    const student = studentResult.rows[0];
+    const weekday = new Date(`${lesson.sessionDate}T00:00:00Z`).getUTCDay();
+    const weekdayName = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"][weekday];
+    const dayValues = weekday === 0 ? ["CN", "Chủ nhật"] : [weekdayName];
+    const dayPlaceholders = dayValues.map(() => "?").join(", ");
+    const matchingLesson = await transaction.execute({
+      sql: `SELECT 1 FROM (
+          SELECT thu, buoi, tiet, mon_hoc, giao_vien
+          FROM lessons WHERE ho_va_ten = ? AND lop = ?
+          UNION ALL
+          SELECT l.thu, l.buoi, l.tiet, l.mon_hoc, l.giao_vien
+          FROM manual_lessons l
+          JOIN manual_students s ON s.id = l.student_id
+          WHERE s.owner_user_id IS NULL AND s.ho_va_ten = ? AND s.lop = ?
+          UNION ALL
+          SELECT thu, buoi, tiet, mon_hoc, giao_vien
+          FROM manual_lessons WHERE student_id = ?
+        ) schedule
+        WHERE thu IN (${dayPlaceholders})
+          AND buoi = ?
+          AND TRIM(REPLACE(LOWER(tiet), 'tiết', '')) = ?
+          AND mon_hoc = ? AND COALESCE(giao_vien, '') = ?
+        LIMIT 1`,
+      args: [
+        student.ho_va_ten, student.lop,
+        student.ho_va_ten, student.lop,
+        studentId,
+        ...dayValues,
+        lesson.session, lesson.period, lesson.subject, lesson.teacher,
+      ],
+    });
+    if (!matchingLesson.rows.length) {
+      throw new Error("Không tìm thấy tiết học này trong thời khóa biểu của học sinh vào ngày đã chọn.");
+    }
+
+    const alreadyLearned = await transaction.execute({
+      sql: `SELECT 1 FROM parent_lesson_attendance
+        WHERE student_id = ? AND session_date = ? AND session = ?
+          AND TRIM(REPLACE(LOWER(period), 'tiết', '')) = ?
+        LIMIT 1`,
+      args: [studentId, lesson.sessionDate, lesson.session, lesson.period],
+    });
+    if (alreadyLearned.rows.length) {
+      throw new Error("Tiết học này đã được xác nhận trước đó.");
+    }
+
+    const insertResult = await transaction.execute({
+      sql: `INSERT INTO parent_lesson_attendance
+        (student_id, session_date, session, period, subject, teacher)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(student_id, session_date, session, period, subject, teacher) DO NOTHING`,
+      args: [
+        studentId, lesson.sessionDate, lesson.session, lesson.period,
+        lesson.subject, lesson.teacher,
+      ],
+    });
+    await transaction.commit();
+    return { saved: insertResult.rowsAffected > 0 };
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
 }
 
 export {
@@ -777,5 +755,5 @@ export {
   addManualStudent, addManualLessons, getAdminStudentOverview, getAdminStudentDetails,
   createParentUser, getParentUserByUsername, getParentUserById,
   createParentStudent, listParentStudents, updateParentStudent, removeParentStudent,
-  getAttendanceForDate, saveAttendance, getParentAttendanceForStudent,
+  getParentLearnedLessonsForStudent, recordParentLearnedLesson,
 };

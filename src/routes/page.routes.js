@@ -15,7 +15,7 @@ function registerPageRoutes(app) {
 
   app.get('/manage', (req, res) => {
     if (!isAdminAuthenticated(req)) {
-      return res.type('html').send(renderAdminLoginPage('Vui lòng đăng nhập để quản lý thời khóa biểu và điểm danh.'));
+      return res.type('html').send(renderAdminLoginPage('Vui lòng đăng nhập để quản lý thời khóa biểu.'));
     }
     return res.sendFile(path.join(__dirname, '..', '..', 'public', 'manage.html'));
   });

@@ -36,10 +36,14 @@ const state = {
   filters: null,
   lessons: [],
   parentLessons: [],
+  parentStudents: [],
+  learnedLessonsByStudent: new Map(),
+  learnedLessonsReady: false,
   datasetVersion: "",
 };
 
 const $ = (id) => document.getElementById(id);
+const learnedLessonsCache = new Map();
 
 const isImportPage = window.location.pathname === "/import";
 
@@ -235,11 +239,22 @@ async function updateAnalytics() {
   }
 }
 
-function localDateInputValue() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+function localDateInputValue(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function dateForWeekDay(anchorValue, lessonDay) {
+  const weekdays = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
+  const normalizedDay = lessonDay === "Chủ nhật" ? "CN" : lessonDay;
+  const targetIndex = weekdays.indexOf(normalizedDay);
+  if (targetIndex < 0) return "";
+
+  const date = new Date(`${anchorValue}T12:00:00`);
+  const mondayOffset = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - mondayOffset + targetIndex);
+  return localDateInputValue(date);
 }
 
 function updateEffectiveDate(value) {
@@ -312,6 +327,7 @@ async function loadFilters() {
     fetchJSON("/api/parents/timetable"),
   ]);
   state.parentLessons = parentTimetable.authenticated ? parentTimetable.lessons : [];
+  state.parentStudents = parentTimetable.authenticated ? parentTimetable.students || [] : [];
   if (parentTimetable.authenticated) {
     const hasSharedSelection = ["mode", "lop", "giao_vien", "ho_va_ten"]
       .some((key) => urlParams.has(key));
@@ -498,8 +514,38 @@ function filterParentLessons(params) {
   });
 }
 
+function learnedLessonKey(lesson) {
+  const period = String(lesson.period ?? "").replace(/^tiết\s*/i, "").trim();
+  return JSON.stringify([
+    lesson.date,
+    lesson.session,
+    period,
+  ]);
+}
+
+function rememberLearnedLesson(studentId, lesson) {
+  const key = String(studentId);
+  const records = state.learnedLessonsByStudent.get(key) || learnedLessonsCache.get(key) || [];
+  if (!records.some((record) => learnedLessonKey(record) === learnedLessonKey(lesson))) {
+    records.push(lesson);
+  }
+  state.learnedLessonsByStudent.set(key, records);
+  learnedLessonsCache.set(key, records);
+}
+
+async function loadLearnedLessonsForStudent(studentId) {
+  const key = String(studentId);
+  if (!learnedLessonsCache.has(key)) {
+    const result = await fetchJSON(`/api/parents/students/${key}/learned-lessons`);
+    learnedLessonsCache.set(key, result.learnedLessons);
+  }
+  return learnedLessonsCache.get(key);
+}
+
 async function loadLessons() {
   const requestId = ++lessonsRequestId;
+  state.learnedLessonsReady = false;
+  state.learnedLessonsByStudent = new Map();
   saveFilters();
   const entity = selectedEntity();
   const params = lessonsQueryParams(entity);
@@ -520,6 +566,25 @@ async function loadLessons() {
   const lessons = await fetchJSON(`/api/lessons?${params}`);
   if (requestId !== lessonsRequestId) return;
   writeCachedLessons(params, lessons);
+  const selectedStudents = state.mode === "ho_va_ten"
+    ? state.parentStudents.filter((student) => student.ho_va_ten === entity)
+    : [];
+  if (selectedStudents.length) {
+    try {
+      const reports = await Promise.all(selectedStudents.map(async (student) => [
+        String(student.id),
+        await loadLearnedLessonsForStudent(student.id),
+      ]));
+      if (requestId !== lessonsRequestId) return;
+      state.learnedLessonsByStudent = new Map(reports);
+      state.learnedLessonsReady = true;
+    } catch (error) {
+      if (requestId !== lessonsRequestId) return;
+      showFlash(`Không thể tải trạng thái tiết đã học: ${error.message}`, true);
+    }
+  } else {
+    state.learnedLessonsReady = true;
+  }
   state.lessons = [...lessons, ...filterParentLessons(params)];
   renderBoard();
 }
@@ -564,8 +629,132 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
     mode: state.mode,
     emptyMessage,
   });
+  addLearnedLessonActions(board);
+  bindLearnedLessonActions(board);
   bindTimetableInteractions(board, () => {
     showFlash("Kéo-thả chỉ làm nổi bật ô đích; thời khóa biểu chưa thay đổi.");
+  });
+}
+
+function addLearnedLessonActions(board) {
+  const selectedName = selectedEntity();
+  if (!state.learnedLessonsReady || !state.parentStudents.length
+    || state.mode !== "ho_va_ten" || !selectedName) return;
+
+  const currentWeek = localDateInputValue();
+  for (const card of board.querySelectorAll("[data-timetable-card]")) {
+    const student = state.parentStudents.find((item) =>
+      item.ho_va_ten === selectedName && item.lop === card.dataset.lessonClass
+    );
+    if (!student) continue;
+    const lessonDate = state.view === "day"
+      ? sameDay(card.dataset.lessonDay, state.day)
+        ? dateForWeekDay(currentWeek, state.day) : ""
+      : dateForWeekDay(currentWeek, card.dataset.lessonDay);
+    if (!lessonDate
+      || card.dataset.lessonClass !== student.lop
+      || !card.dataset.lessonSession
+      || !card.dataset.lessonPeriod
+      || !card.dataset.lessonSubject) continue;
+    const learnedRecord = {
+      date: lessonDate,
+      session: card.dataset.lessonSession,
+      period: card.dataset.lessonPeriod,
+      subject: card.dataset.lessonSubject,
+      teacher: card.dataset.lessonTeacher || "",
+    };
+    const alreadyLearned = (state.learnedLessonsByStudent.get(String(student.id)) || [])
+      .some((record) => learnedLessonKey(record) === learnedLessonKey(learnedRecord));
+    const button = document.createElement("button");
+    button.className = "lesson-confirm-action";
+    button.type = "button";
+    button.draggable = false;
+    button.dataset.confirmLearned = "true";
+    button.dataset.studentId = String(student.id);
+    button.dataset.learnedDate = lessonDate;
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="m6.5 10 2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"></path></svg>';
+    const lessonDateLabel = new Date(`${lessonDate}T00:00:00`).toLocaleDateString("vi-VN");
+    button.setAttribute(
+      "aria-label",
+      alreadyLearned
+        ? `Đã xác nhận học ${card.dataset.lessonSubject} ngày ${lessonDateLabel}`
+        : `Xác nhận đã học ${card.dataset.lessonSubject} ngày ${lessonDateLabel}`
+    );
+    button.title = alreadyLearned ? "Đã xác nhận" : "Xác nhận đã học";
+    if (alreadyLearned) {
+      button.disabled = true;
+      button.classList.add("is-saved");
+    }
+    card.classList.add("has-lesson-confirm-action");
+    card.append(button);
+  }
+}
+
+function bindLearnedLessonActions(board) {
+  if (board.dataset.learnedLessonBound) return;
+  board.dataset.learnedLessonBound = "true";
+  board.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-confirm-learned]");
+    if (!button || !board.contains(button)) return;
+    const card = button.closest("[data-timetable-card]");
+    const subject = card?.dataset.lessonSubject || "";
+    const teacher = card?.dataset.lessonTeacher || "";
+    const date = button.dataset.learnedDate || "";
+    if (!date || !subject) {
+      showFlash("Vui lòng chọn ngày học và môn học.", true);
+      return;
+    }
+    const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString("vi-VN");
+    if (!window.confirm(`Xác nhận đã học ${subject} ngày ${dateLabel}?`)) return;
+
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await fetchJSON(
+        `/api/parents/students/${button.dataset.studentId}/learned-lessons`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date,
+            session: card.dataset.lessonSession,
+            period: card.dataset.lessonPeriod,
+            subject,
+            teacher,
+          }),
+        }
+      );
+      const learnedRecord = {
+        date,
+        session: card.dataset.lessonSession,
+        period: card.dataset.lessonPeriod,
+        subject,
+        teacher,
+      };
+      const studentId = button.dataset.studentId;
+      rememberLearnedLesson(studentId, learnedRecord);
+      button.classList.add("is-saved");
+      button.setAttribute("aria-label", `Đã xác nhận học ${subject} ngày ${dateLabel}`);
+      button.title = "Đã xác nhận";
+      button.removeAttribute("aria-busy");
+    } catch (error) {
+      if (error.message === "Tiết học này đã được xác nhận trước đó.") {
+        rememberLearnedLesson(button.dataset.studentId, {
+          date,
+          session: card.dataset.lessonSession,
+          period: card.dataset.lessonPeriod,
+          subject,
+          teacher,
+        });
+        button.classList.add("is-saved");
+        button.setAttribute("aria-label", `Đã xác nhận học ${subject} ngày ${dateLabel}`);
+        button.title = "Đã xác nhận";
+      } else {
+        button.disabled = false;
+      }
+      button.removeAttribute("aria-busy");
+      showFlash(error.message, true);
+    }
   });
 }
 
@@ -636,8 +825,9 @@ if (dayButtons) {
 const todayBtn = $("today");
 if (todayBtn) {
   todayBtn.addEventListener("click", () => {
+    const today = new Date();
     state.view = "day";
-    state.day = dayNameForDate(new Date());
+    state.day = dayNameForDate(today);
     saveFilters();
     syncViewControls();
     updatePrintHeading();

@@ -9,15 +9,16 @@ import {
 import {
   createParentStudent,
   createParentUser,
-  getParentAttendanceForStudent,
+  getParentLearnedLessonsForStudent,
   getParentUserById,
   getParentUserByUsername,
   listParentStudents,
+  recordParentLearnedLesson,
   removeParentStudent,
   updateParentStudent,
 } from "../lib/db.js";
 import { hashParentPassword, verifyParentPassword } from "../lib/parent-password.js";
-import { parseManualLesson, text } from "../lib/study-validation.js";
+import { parseManualLesson, SESSIONS, text, validDate } from "../lib/study-validation.js";
 
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -83,6 +84,24 @@ function parseStudentUpdate(body) {
   return { ...profile, lessons: body.lessons.map(parseManualLesson) };
 }
 
+function parseLearnedLessonConfirmation(body) {
+  const sessionDate = text(body?.date, "Ngày học", 10, true);
+  if (!validDate(sessionDate)) throw new Error("Ngày học không hợp lệ.");
+  const session = text(body?.session, "Buổi", 10, true);
+  if (!SESSIONS.has(session)) throw new Error("Buổi học không hợp lệ.");
+  const period = text(body?.period, "Tiết", 20, true);
+  if (!/^(?:[1-9]|1[0-2]|tiết\s*(?:[1-9]|1[0-2]))$/i.test(period)) {
+    throw new Error("Tiết học phải từ 1 đến 12.");
+  }
+  return {
+    sessionDate,
+    session,
+    period: period.replace(/^tiết\s*/i, ""),
+    subject: text(body?.subject, "Môn học", 100, true),
+    teacher: text(body?.teacher, "Giáo viên", 120),
+  };
+}
+
 function registerParentsRoutes(app) {
   app.get("/api/parents/session", async (req, res) => {
     const userId = getParentUserId(req);
@@ -100,10 +119,10 @@ function registerParentsRoutes(app) {
   app.get("/api/parents/timetable", async (req, res) => {
     res.set("Cache-Control", "no-store, private");
     const userId = getParentUserId(req);
-    if (!userId) return res.json({ authenticated: false, lessons: [], filters: {} });
+    if (!userId) return res.json({ authenticated: false, lessons: [], filters: {}, students: [] });
     try {
       const user = await getParentUserById(userId);
-      if (!user) return res.json({ authenticated: false, lessons: [], filters: {} });
+      if (!user) return res.json({ authenticated: false, lessons: [], filters: {}, students: [] });
 
       const students = await listParentStudents(userId);
       const filterKeys = ["lop", "giao_vien", "ho_va_ten", "thu", "buoi", "mon_hoc"];
@@ -113,7 +132,12 @@ function registerParentsRoutes(app) {
         filterValues.lop.add(student.lop);
         filterValues.ho_va_ten.add(student.ho_va_ten);
         for (const lesson of student.lessons) {
-          lessons.push({ ...lesson, ho_va_ten: student.ho_va_ten, lop: student.lop });
+          lessons.push({
+            ...lesson,
+            student_id: student.id,
+            ho_va_ten: student.ho_va_ten,
+            lop: student.lop,
+          });
           for (const key of filterKeys) {
             if (lesson[key]) filterValues[key].add(lesson[key]);
           }
@@ -123,7 +147,7 @@ function registerParentsRoutes(app) {
         key,
         [...filterValues[key]].sort((a, b) => a.localeCompare(b, "vi")),
       ]));
-      return res.json({ authenticated: true, lessons, filters });
+      return res.json({ authenticated: true, lessons, filters, students });
     } catch (error) {
       console.error("[database] Không thể tải thời khóa biểu phụ huynh", { error: error?.name || "Error" });
       return res.status(500).json({ error: "Không thể tải thời khóa biểu phụ huynh." });
@@ -267,18 +291,50 @@ function registerParentsRoutes(app) {
     }
   });
 
-  app.get("/api/parents/students/:studentId/attendance", requireParent, async (req, res) => {
+  app.get("/api/parents/students/:studentId/learned-lessons", requireParent, async (req, res) => {
     const studentId = Number(req.params.studentId);
     if (!Number.isSafeInteger(studentId) || studentId < 1) {
       return res.status(400).json({ error: "Mã học sinh không hợp lệ." });
     }
     try {
-      const report = await getParentAttendanceForStudent(req.parentUserId, studentId);
+      const report = await getParentLearnedLessonsForStudent(req.parentUserId, studentId);
       if (!report) return res.status(404).json({ error: "Không tìm thấy học sinh trong tài khoản này." });
       return res.json(report);
     } catch (error) {
-      console.error("[database] Không thể tải điểm danh học sinh", { error: error?.name || "Error" });
-      return res.status(500).json({ error: "Không thể tải thống kê điểm danh." });
+      console.error("[database] Không thể tải thống kê tiết đã học", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể tải thống kê tiết đã học." });
+    }
+  });
+
+  app.post("/api/parents/students/:studentId/learned-lessons", requireParent, async (req, res) => {
+    const studentId = Number(req.params.studentId);
+    if (!Number.isSafeInteger(studentId) || studentId < 1) {
+      return res.status(400).json({ error: "Mã học sinh không hợp lệ." });
+    }
+    let lesson;
+    try {
+      lesson = parseLearnedLessonConfirmation(req.body);
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
+    try {
+      const result = await recordParentLearnedLesson(req.parentUserId, studentId, lesson);
+      if (!result.saved) {
+        return res.status(409).json({ error: "Tiết học này đã được xác nhận trước đó." });
+      }
+      return res.json({ message: "Đã xác nhận tiết học." });
+    } catch (error) {
+      if (error.message === "Không tìm thấy học sinh trong tài khoản này.") {
+        return res.status(404).json({ error: error.message });
+      }
+      if (error.message === "Không tìm thấy tiết học này trong thời khóa biểu của học sinh vào ngày đã chọn.") {
+        return res.status(400).json({ error: error.message });
+      }
+      if (error.message === "Tiết học này đã được xác nhận trước đó.") {
+        return res.status(409).json({ error: error.message });
+      }
+      console.error("[database] Không thể xác nhận tiết học", { error: error?.name || "Error" });
+      return res.status(500).json({ error: "Không thể xác nhận tiết học." });
     }
   });
 }

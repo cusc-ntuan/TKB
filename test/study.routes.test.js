@@ -61,11 +61,6 @@ test("admin can view read-only statistics and details for all manually added stu
     gio_bat_dau: "18:30",
     gio_ket_thuc: "20:00",
   }]);
-  const attendanceDate = "2026-11-27";
-  await db.saveAttendance(attendanceDate, "Tối", [
-    { studentId: student.id, status: "present", note: "" },
-  ]);
-
   const overviewResponse = await fetch(`${baseUrl}/api/manage/students`, {
     headers: { Cookie: adminCookie },
   });
@@ -73,7 +68,7 @@ test("admin can view read-only statistics and details for all manually added stu
   const overview = await overviewResponse.json();
   assert.equal(overview.summary.totalStudents, 2);
   assert.equal(overview.summary.totalLessons, 1);
-  assert.equal(overview.summary.totalAttendance, 1);
+  assert.deepEqual(Object.keys(overview.summary).sort(), ["totalLessons", "totalStudents"]);
   assert.deepEqual(
     overview.students.map(({ ho_va_ten }) => ho_va_ten),
     ["Nguyễn An", "Học sinh riêng"]
@@ -91,8 +86,7 @@ test("admin can view read-only statistics and details for all manually added stu
   const details = await detailsResponse.json();
   assert.equal(details.student.ho_va_ten, "Nguyễn An");
   assert.equal(details.lessons[0].mon_hoc, "Toán");
-  assert.equal(details.records[0].date, attendanceDate);
-  assert.equal(details.totals.present, 1);
+  assert.equal("records" in details, false);
 
   const invalidDetailsResponse = await fetch(`${baseUrl}/api/manage/students/not-an-id`, {
     headers: { Cookie: adminCookie },
@@ -106,7 +100,7 @@ test("admin can view read-only statistics and details for all manually added stu
   assert.equal(removedWriteRoute.status, 404);
 });
 
-test("parent accounts can manage only their students and track attendance", async () => {
+test("parent accounts can manage only their students and track learned lessons", async () => {
   const register = async (username) => {
     const response = await fetch(`${baseUrl}/api/parents/register`, {
       method: "POST",
@@ -185,6 +179,8 @@ test("parent accounts can manage only their students and track attendance", asyn
   assert.equal(parentTimetable.lessons[0].tiet, "1");
   assert.equal(parentTimetable.lessons[0].gio_bat_dau, "19:00");
   assert.equal(parentTimetable.lessons[0].gio_ket_thuc, "20:30");
+  assert.equal(parentTimetable.students[0].id, student.id);
+  assert.equal(parentTimetable.lessons[0].student_id, student.id);
   assert.ok(parentTimetable.filters.ho_va_ten.includes(student.ho_va_ten));
 
   const otherTimetableResponse = await fetch(`${baseUrl}/api/parents/timetable`, {
@@ -222,21 +218,72 @@ test("parent accounts can manage only their students and track attendance", asyn
   });
   assert.equal(forbiddenDelete.status, 404);
 
-  const attendanceDate = "2026-11-28";
-  await db.saveAttendance(attendanceDate, "Tối", [
-    { studentId: student.id, status: "present", note: "Đúng giờ" },
-  ]);
+  const learnedLesson = {
+    date: "2026-12-01",
+    session: "Tối",
+    period: "Tiết 1",
+    subject: "Toán",
+    teacher: "",
+  };
+  const unauthorizedLearnedLesson = await fetch(
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(learnedLesson),
+    }
+  );
+  assert.equal(unauthorizedLearnedLesson.status, 401);
+  const recordedLearnedLesson = await fetch(
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
+    {
+      method: "POST",
+      headers: { Cookie: parentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify(learnedLesson),
+    }
+  );
+  assert.equal(recordedLearnedLesson.status, 200);
+  const duplicateLearnedLesson = await fetch(
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
+    {
+      method: "POST",
+      headers: { Cookie: parentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify(learnedLesson),
+    }
+  );
+  assert.equal(duplicateLearnedLesson.status, 409);
+  const wrongLearnedLesson = await fetch(
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
+    {
+      method: "POST",
+      headers: { Cookie: parentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...learnedLesson, subject: "Vật lý" }),
+    }
+  );
+  assert.equal(wrongLearnedLesson.status, 400);
+  const otherParentLearnedLesson = await fetch(
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
+    {
+      method: "POST",
+      headers: { Cookie: otherParentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify(learnedLesson),
+    }
+  );
+  assert.equal(otherParentLearnedLesson.status, 404);
+
   const reportResponse = await fetch(
-    `${baseUrl}/api/parents/students/${student.id}/attendance`,
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
     { headers: { Cookie: parentCookie } }
   );
   assert.equal(reportResponse.status, 200);
   const report = await reportResponse.json();
-  assert.equal(report.totals.present, 1);
-  assert.equal(report.records[0].session, "Tối");
+  assert.equal(report.learnedLessons.length, 1);
+  assert.equal(report.learnedLessons[0].subject, "Toán");
+  assert.equal(report.learnedLessons[0].date, learnedLesson.date);
+  assert.equal(report.learnedLessons[0].period, "1");
 
   const forbiddenReport = await fetch(
-    `${baseUrl}/api/parents/students/${student.id}/attendance`,
+    `${baseUrl}/api/parents/students/${student.id}/learned-lessons`,
     { headers: { Cookie: otherParentCookie } }
   );
   assert.equal(forbiddenReport.status, 404);

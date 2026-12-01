@@ -15,10 +15,8 @@ const {
   addManualStudent,
   dataStatus,
   filters,
-  getAttendanceForDate,
   listLessons,
   replaceAll,
-  saveAttendance,
   stats,
 } = await import("../src/lib/db.js");
 
@@ -104,7 +102,7 @@ test("records import dates and preserves timetable data after an empty import", 
   assert.equal((await stats()).total, 1);
 });
 
-test("keeps manually added student lessons and attendance alongside imported lessons", async () => {
+test("keeps manually added student lessons alongside imported lessons", async () => {
   const student = await addManualStudent({
     ho_va_ten: "Học sinh thủ công",
     lop: "11A",
@@ -128,12 +126,6 @@ test("keeps manually added student lessons and attendance alongside imported les
   assert.equal(eveningLesson.gio_bat_dau, "18:00");
   assert.equal(eveningLesson.gio_ket_thuc, "19:30");
   assert.ok((await filters()).ho_va_ten.includes("Học sinh thủ công"));
-
-  const sessionDate = "2026-11-27";
-  await saveAttendance(sessionDate, "Sáng", [
-    { studentId: student.id, status: "present", note: "" },
-  ]);
-  assert.equal((await getAttendanceForDate(sessionDate, "Sáng"))[0].status, "present");
 
   await replaceAll([manualLessons[0]]);
   const lessonsAfterImport = await listLessons({ ho_va_ten: "Học sinh thủ công" });

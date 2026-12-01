@@ -133,17 +133,47 @@ body {
 .parent-home-schedule[hidden] { display: none; }
 .parent-home-schedule-content { padding: 18px; }
 .parent-home-schedule-content > [hidden] { display: none; }
-.schedule-edit-page { padding-bottom: 20px; }
-.schedule-edit-page .parent-home-schedule { margin-bottom: 12px; }
-.schedule-edit-page .parent-home-schedule-content { padding: 12px; }
+.schedule-edit-page { padding-bottom: 32px; }
+.schedule-edit-page .parent-home-schedule { margin-bottom: 0; border: 0; background: transparent; box-shadow: none; }
+.schedule-edit-page .parent-home-schedule-content { display: grid; gap: 14px; padding: 0; }
 .schedule-edit-page #parent-schedule-status:empty { display: none; }
 .parent-home-schedule a { color: var(--accent); font-weight: 600; }
-.parent-home-editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.parent-home-editor-heading .manage-intro { margin-bottom: 8px; }
-.parent-home-student-select { display: grid; max-width: 440px; gap: 4px; margin-bottom: 10px; color: var(--muted); font-size: 0.84rem; font-weight: 600; }
-.parent-home-student-select select { min-height: 38px; padding: 6px 8px; }
+.schedule-edit-page #parent-schedule-editor-content:not([hidden]) { display: grid; gap: 14px; }
+.schedule-edit-login-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f0fdfa, #ffffff 62%);
+  box-shadow: var(--shadow);
+}
+.schedule-edit-login-mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 10px; background: var(--ink); color: #d7fff5; font-size: 0.72rem; font-weight: 800; }
+.schedule-edit-login-card .parent-kicker { margin-bottom: 6px; }
+.schedule-edit-login-card h2 { margin: 0 0 6px; font-size: 1.2rem; letter-spacing: -0.025em; }
+.schedule-edit-login-card p:not(.parent-kicker) { max-width: 650px; margin: 0 0 12px; color: var(--muted); line-height: 1.55; }
+.schedule-edit-login-card a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 12px; border: 1px solid #b8d9d3; border-radius: 7px; background: #fff; text-decoration: none; }
+.parent-home-editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px; border: 1px solid #cfe2de; border-radius: 14px; background: linear-gradient(120deg, #f0fdfa, #ffffff 66%); }
+.parent-home-editor-heading .manage-intro { margin-bottom: 0; }
+.schedule-edit-page .parent-home-editor-heading .parent-kicker { margin: 0 0 6px; color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.13em; }
+.parent-home-editor-heading .manage-intro h2 { margin: 0 0 5px; font-size: 1.3rem; letter-spacing: -0.03em; }
+.parent-home-editor-heading .manage-intro > p:last-child { max-width: 760px; margin: 0; color: var(--muted); font-size: 0.86rem; line-height: 1.55; }
+.parent-home-student-select { display: grid; grid-template-columns: minmax(180px, 0.45fr) minmax(0, 1fr); align-items: center; gap: 12px; max-width: none; margin: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--muted); font-size: 0.84rem; font-weight: 600; }
+.parent-home-select-copy { display: grid; gap: 2px; }
+.parent-home-select-copy strong { color: var(--ink); font-size: 0.9rem; }
+.parent-home-select-copy small { color: var(--muted); font-size: 0.76rem; font-weight: 400; }
+.parent-home-student-select select { width: 100%; min-height: 42px; padding: 6px 10px; }
+.schedule-edit-page [data-parent-student-editor] { min-width: 0; }
 .parent-home-schedule [data-parent-student-editor] > form { display: grid; gap: 8px; }
-.schedule-edit-page .manage-card.parent-student-form { gap: 8px; padding: 10px; }
+.schedule-edit-page .manage-card.parent-student-form { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; border-radius: 14px; }
+.schedule-edit-page .parent-personal-schedule-heading { align-items: center; }
+.schedule-edit-page .parent-personal-schedule-heading h3 { margin: 0; font-size: 1rem; }
+.schedule-edit-page .parent-personal-schedule-heading span { max-width: 480px; text-align: right; }
+.schedule-edit-page .parent-quick-add { padding: 14px 16px; border-radius: 10px; }
+.schedule-edit-page .parent-editor-subject-palette { padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.schedule-edit-page [data-save-schedule] { justify-self: end; min-width: 210px; min-height: 46px; border-radius: 8px; }
 .parent-student-form [data-school-timetable-status]:empty { display: none; }
 
 .controls {
@@ -348,6 +378,7 @@ table.grid.timetable-day-grid { min-width: 0; }
 .timetable-day-grid td:first-child small { white-space: nowrap; }
 
 .lesson {
+  position: relative;
   border-radius: 8px;
   padding: 12px;
   margin-bottom: 8px;
@@ -377,9 +408,29 @@ table.grid.timetable-day-grid { min-width: 0; }
 .lesson:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08); }
 .lesson:active { cursor: grabbing; }
 .lesson h3 { margin: 0 0 5px; font-size: 0.9rem; letter-spacing: -0.015em; }
+.lesson.has-lesson-confirm-action h3 { padding-right: 22px; }
 .lesson p { margin: 0; font-size: 0.75rem; color: #3d524d; line-height: 1.4; }
 .lesson .lesson-time { margin-bottom: 3px; color: var(--ink); font-weight: 700; }
 .lesson .tag { margin-top: auto; align-self: flex-start; }
+.lesson-confirm-action {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border: 1px solid rgba(8, 127, 120, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #075e57;
+  cursor: pointer;
+}
+.lesson-confirm-action svg { display: block; width: 16px; height: 16px; }
+.lesson-confirm-action:hover, .lesson-confirm-action:focus-visible { background: #e6f4f2; }
+.lesson-confirm-action.is-saved { border-color: #087f78; background: #087f78; color: #fff; }
+.lesson-confirm-action:disabled { cursor: default; opacity: 0.72; }
 .timetable-day-heading { padding: 2px 2px 4px; }
 .timetable-day-heading h2 { margin: 0; font-size: 1.05rem; }
 .timetable-day-heading p { margin: 3px 0 0; color: var(--muted); font-size: 0.8rem; }
@@ -480,6 +531,10 @@ footer {
 .admin-page-shortcut:hover { border-color: var(--accent); color: var(--accent); }
 
 .manage-page, .parent-page { display: block; padding-bottom: 40px; }
+.parent-top { width: min(1080px, calc(100% - 32px)); }
+.parent-page { max-width: 1080px; }
+.schedule-edit-page { width: min(1420px, calc(100% - 32px)); max-width: 1420px; }
+.schedule-edit-top { width: min(1420px, calc(100% - 32px)); }
 .manage-tabs {
   display: flex;
   align-items: center;
@@ -519,7 +574,7 @@ footer {
 .manage-columns { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
 .manage-card { display: grid; align-content: start; gap: 12px; padding: 18px; }
 .manage-card h3 { margin: 0 0 2px; font-size: 1rem; }
-.manage-card label, .attendance-filter label {
+.manage-card label {
   display: grid;
   gap: 5px;
   color: var(--muted);
@@ -527,7 +582,7 @@ footer {
   font-weight: 600;
 }
 [data-period-field][hidden] { display: none; }
-.manage-card button, .attendance-filter button {
+.manage-card button {
   min-height: 42px;
   border: 1px solid var(--accent);
   border-radius: 6px;
@@ -538,29 +593,13 @@ footer {
   font-weight: 600;
   cursor: pointer;
 }
-.manage-card button:disabled, .attendance-filter button:disabled { opacity: 0.65; cursor: wait; }
+.manage-card button:disabled { opacity: 0.65; cursor: wait; }
 .manage-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .evening-time-fields[hidden] { display: none; }
 .manage-status { min-height: 1em; margin: 0; color: var(--accent); font-size: 0.84rem; }
 .manage-status.error { color: #9a3412; }
 .manage-status.success { color: #166534; }
-.manage-card .secondary-button, .attendance-filter .secondary-button { border-color: var(--line); background: #fff; color: var(--ink); }
-.attendance-filter { display: flex; align-items: end; gap: 10px; margin-bottom: 14px; }
-.attendance-filter label { width: min(230px, 35%); }
-.attendance-card { gap: 14px; }
-.attendance-list { display: grid; gap: 8px; }
-.attendance-row {
-  display: grid;
-  grid-template-columns: minmax(170px, 1fr) minmax(145px, 0.7fr) minmax(160px, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #fff;
-}
-.attendance-row strong { font-size: 0.84rem; }
-.attendance-row select, .attendance-row input { min-width: 0; min-height: 40px; padding: 8px; }
+.manage-card .secondary-button { border-color: var(--line); background: #fff; color: var(--ink); }
 .manage-muted { margin: 0; color: var(--muted); font-size: 0.86rem; }
 .admin-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .admin-overview-heading .secondary-button {
@@ -627,7 +666,6 @@ footer {
 .admin-student-details { display: grid; gap: 10px; margin-top: 16px; }
 .admin-student-details[hidden] { display: none; }
 .admin-student-details h4 { margin: 10px 0 0; font-size: 0.95rem; }
-.admin-attendance-totals { margin: 0; color: var(--muted); font-size: 0.84rem; }
 .admin-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
 .admin-details-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .admin-details-table th, .admin-details-table td {
@@ -653,42 +691,71 @@ footer {
   cursor: pointer;
 }
 .parent-auth-tabs button.active { border-color: var(--ink); background: var(--ink); color: #fff; }
-.parent-auth-form, .parent-add-student { max-width: 560px; margin: 0 auto; }
-.parent-add-student-panel { margin-top: 12px; }
+.parent-auth-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
+  align-items: center;
+  gap: 32px;
+  padding: clamp(22px, 4vw, 42px);
+  background:
+    radial-gradient(ellipse at 12% 15%, rgba(8, 127, 120, 0.09), transparent 44%),
+    var(--card);
+}
+.parent-auth-overview { max-width: 520px; }
+.parent-kicker { margin: 0 0 10px; color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.13em; }
+.parent-auth-overview h2 { margin: 0 0 10px; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.18; letter-spacing: -0.035em; }
+.parent-auth-overview > p:not(.parent-kicker) { max-width: 460px; margin: 0; color: var(--muted); line-height: 1.65; }
+.parent-auth-steps { display: grid; gap: 14px; margin: 24px 0 0; padding: 0; list-style: none; }
+.parent-auth-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; gap: 10px; }
+.parent-auth-steps li > span { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #b8d9d3; border-radius: 50%; background: #f0fdfa; color: var(--accent); font-size: 0.68rem; font-weight: 800; }
+.parent-auth-steps li div { display: grid; gap: 2px; padding-top: 2px; }
+.parent-auth-steps strong { font-size: 0.85rem; }
+.parent-auth-steps small { color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.parent-auth-entry { display: grid; gap: 12px; padding-left: 28px; border-left: 1px solid var(--line); }
+.parent-auth-tabs { margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: #f1f5f9; }
+.parent-auth-tabs button { flex: 1; border-color: transparent; background: transparent; }
+.parent-auth-tabs button.active { border-color: #d7e0e5; background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+.parent-auth-form { max-width: none; margin: 0; padding: 20px; box-shadow: none; }
+.parent-auth-form-heading h3 { margin: 0; font-size: 1.08rem; }
+.parent-auth-form-heading p { margin: 3px 0 0; color: var(--muted); font-size: 0.82rem; }
+.parent-add-student-panel { margin-top: 0; padding: 0; overflow: hidden; }
+.parent-add-student-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; cursor: pointer; list-style: none; }
+.parent-add-student-details > summary::-webkit-details-marker { display: none; }
+.parent-add-student-details > summary > span:first-child { display: grid; gap: 3px; }
+.parent-add-student-details > summary strong { font-size: 0.96rem; }
+.parent-add-student-details > summary small { color: var(--muted); font-size: 0.8rem; }
+.parent-add-student-plus { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #b8d9d3; border-radius: 50%; color: var(--accent); font-size: 1.3rem; line-height: 1; transition: transform 160ms ease; }
+.parent-add-student-details[open] .parent-add-student-plus { transform: rotate(45deg); }
+.parent-add-student { max-width: none; margin: 0; padding: 18px 22px 22px; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
 .parent-account-heading, .parent-student-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.parent-account-heading .manage-intro { margin-bottom: 18px; }
+.parent-account-heading { align-items: center; }
+.parent-account-heading .manage-intro { margin-bottom: 0; }
+.parent-account-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.parent-account-meta p { margin: 0; }
+.parent-student-count { padding: 4px 9px; border: 1px solid #cfe2de; border-radius: 999px; background: #f0fdfa; color: #17635d; font-size: 0.74rem; font-weight: 700; }
 .parent-account-heading > button, .parent-student-heading > button { flex: 0 0 auto; }
-.parent-students { display: grid; gap: 14px; margin-top: 16px; }
-.parent-student-card { gap: 16px; border-radius: 12px; background: #ffffff; }
+.parent-students { display: grid; gap: 16px; margin-top: 20px; }
+.parent-student-card { gap: 14px; padding: 20px; border-color: #dce5e8; border-radius: 12px; background: #ffffff; }
 .parent-student-card h4 { margin: 4px 0 -4px; font-size: 0.9rem; }
-.parent-timetable-view {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #ffffff;
-}
-.parent-timetable-view > summary {
-  padding: 13px 15px;
-  color: #334155;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.parent-timetable-view[open] > summary { border-bottom: 1px solid var(--line); }
-.parent-timetable-content { display: grid; gap: 10px; padding: 12px; }
-.parent-timetable-content > p { margin: 0; }
+.parent-student-heading { align-items: center; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+.parent-student-heading h3 { margin: 0; font-size: 1.08rem; letter-spacing: -0.015em; }
+.parent-student-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.parent-student-edit-dialog { width: min(440px, calc(100vw - 32px)); max-height: min(85vh, 640px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24); }
+.parent-student-edit-dialog::backdrop { background: rgba(15, 23, 42, 0.48); }
+.parent-student-edit-form { display: grid; gap: 14px; padding: 22px; }
+.parent-student-edit-form h3 { margin: 0; font-size: 1.05rem; }
+.parent-student-edit-form label { display: grid; gap: 5px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.parent-student-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.parent-student-edit-actions button { min-width: 104px; }
+.parent-student-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; }
+.parent-student-section-heading { grid-column: 1 / -1; }
+.parent-student-section-heading h4 { margin: 0; font-size: 0.88rem; }
+.parent-student-section-heading p { margin: 3px 0 0; color: var(--muted); font-size: 0.76rem; }
+.parent-student-form .manage-form-grid { min-width: 0; }
+.parent-student-form button { min-width: 130px; }
 .parent-personal-schedule-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .parent-personal-schedule-heading h3 { margin: 0; font-size: 1rem; }
 .parent-personal-schedule-heading span { color: var(--muted); font-size: 0.76rem; }
-.parent-timetable-board {
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: var(--shadow);
-}
-.parent-timetable-board .timetable-stack { min-width: 880px; }
-.parent-timetable-content .manage-status { min-height: 0; }
 .parent-quick-add {
   display: grid;
   gap: 9px;
@@ -776,13 +843,13 @@ footer {
   padding: 4px 9px;
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  background: #f8fafc;
-  color: #334155;
+  background: var(--subject-soft, #f8fafc);
+  color: var(--subject-color, #334155);
   font-size: 0.75rem;
   cursor: grab;
   transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
 }
-.parent-editor-subject-list [data-editor-subject]:hover { transform: translateY(-1px); border-color: var(--accent); background: #ecfdf5; }
+.parent-editor-subject-list [data-editor-subject]:hover { transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--subject-color) 20%, transparent); }
 .parent-editor-subject-list [data-editor-subject]:active { cursor: grabbing; }
 .parent-editor-board-scroll {
   overflow: auto;
@@ -832,32 +899,86 @@ footer {
 }
 .parent-editor-drop-hint { display: block; padding: 3px; color: #94a3b8; font-size: 0.68rem; text-align: center; }
 .parent-editor-lesson {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 2px 6px;
+  gap: 3px;
   margin-bottom: 3px;
-  padding: 5px;
-  border: 1px solid #bfdbfe;
-  border-left: 4px solid #2563eb;
+  padding: 26px 5px 5px;
+  border: 1px solid color-mix(in srgb, var(--subject-color, #64748b) 24%, white);
+  border-left: 4px solid var(--subject-color, #64748b);
   border-radius: 6px;
-  background: #eff6ff;
+  background: var(--subject-soft, #f1f5f9);
   color: var(--ink);
   cursor: grab;
   transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 .parent-editor-lesson:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1); }
 .parent-editor-lesson:active { cursor: grabbing; }
-.parent-editor-lesson.selected { outline: 2px solid #2563eb; outline-offset: 1px; }
-.parent-editor-lesson strong, .parent-editor-lesson small { grid-column: 2; overflow-wrap: anywhere; }
+.parent-editor-lesson.selected { outline: 2px solid var(--subject-color, #2563eb); outline-offset: 1px; }
+.parent-editor-lesson-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-column: 1; align-items: start; gap: 2px 6px; min-width: 0; }
+.schedule-edit-page .parent-editor-lesson-select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.parent-editor-lesson-select:focus-visible { outline: 2px solid var(--subject-color, #2563eb); outline-offset: 2px; }
+.parent-editor-lesson-select strong { display: block; overflow-wrap: anywhere; }
+.parent-editor-lesson-actions { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; }
+.schedule-edit-page .parent-editor-lesson-action {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--subject-color, #64748b) 22%, white);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--subject-soft, white) 70%, white);
+  color: var(--subject-color, #475569);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.schedule-edit-page .parent-editor-lesson-action:hover { background: white; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18); }
+.schedule-edit-page .parent-editor-lesson-action.danger { color: #b91c1c; }
+.schedule-edit-page .parent-editor-lesson-action svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.parent-editor-lesson small { grid-column: 1; overflow-wrap: anywhere; }
 .parent-editor-lesson strong { font-size: 0.78rem; }
 .parent-editor-lesson small { color: #475569; font-size: 0.68rem; }
-.parent-editor-drag-handle { grid-column: 1; grid-row: 1 / span 3; color: #1d4ed8; font-size: 1.15rem; font-weight: 900; line-height: 1; }
+.parent-editor-drag-handle {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--subject-color, #64748b) 22%, white);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--subject-soft, white) 70%, white);
+  color: var(--subject-color, #1d4ed8);
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
+}
 .parent-editor-school-lesson {
   grid-template-columns: auto minmax(0, 1fr);
-  border-color: #cbd5e1;
-  border-left-color: #94a3b8;
-  background: #f8fafc;
+  padding-top: 5px;
   cursor: default;
 }
 .parent-editor-school-lesson:hover { transform: none; box-shadow: none; }
@@ -868,37 +989,6 @@ footer {
 .parent-editor-school-source { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; filter: grayscale(1); opacity: 0.72; font-size: 0.9rem; line-height: 1; }
 .parent-editor-board.is-dragging .parent-editor-lesson:not(.parent-editor-school-lesson) { opacity: 0.65; }
 .parent-editor-board.is-dragging .parent-editor-subject-list [data-editor-subject] { opacity: 0.55; }
-.parent-editor-selection {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-.parent-editor-selection[hidden] { display: none; }
-.parent-editor-icon-actions { display: flex; gap: 6px; }
-.parent-editor-icon-button {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 7px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-.parent-editor-icon-button:hover { border-color: var(--accent); background: #f0fdfa; color: var(--accent); }
-.parent-editor-icon-button.danger:hover { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
-.parent-editor-icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .parent-lesson-dialog {
   width: min(560px, calc(100% - 28px));
   max-height: calc(100% - 28px);
@@ -931,17 +1021,41 @@ footer {
 .parent-editor-dialog-actions .secondary-button { border-color: var(--line); background: #fff; color: var(--ink); }
 .parent-evening-times { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .parent-evening-times[hidden] { display: none; }
-.parent-student-card > .parent-attendance-button { justify-self: start; }
 .parent-student-report { display: grid; gap: 14px; }
 .parent-student-report[hidden] { display: none; }
-.parent-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.parent-stat { display: grid; gap: 4px; padding: 13px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
-.parent-stat strong { font-size: 1.25rem; }
-.parent-stat span { color: var(--muted); font-size: 0.74rem; }
+.parent-monthly-learned { display: grid; gap: 8px; }
+.parent-monthly-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.parent-monthly-heading h4 { margin: 0; font-size: 0.95rem; }
+.parent-monthly-heading label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.parent-monthly-heading input { width: auto; min-height: 36px; padding: 6px 8px; }
+.parent-monthly-learned > .manage-muted { margin: 0; }
 .parent-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
 .parent-table { width: 100%; border-collapse: collapse; }
 .parent-table th, .parent-table td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 0.84rem; }
 .parent-table th { background: #edf4f3; }
+.parent-learned-summary-row { cursor: pointer; }
+.parent-learned-summary-row:hover { background: #f0fdfa; }
+.parent-learned-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.parent-learned-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.parent-learned-expand-icon { display: inline-block; font-size: 1.15rem; line-height: 1; transition: transform 140ms ease; }
+.parent-learned-toggle[aria-expanded="true"] .parent-learned-expand-icon { transform: rotate(90deg); }
+.parent-learned-details-row > td { padding: 0; background: #f8fafc; }
+.parent-learned-detail-list { display: grid; gap: 8px; margin: 0; padding: 12px 16px 12px 36px; list-style: none; }
+.parent-learned-detail-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(72px, auto) minmax(60px, auto); gap: 12px; color: #334155; font-size: 0.82rem; }
 .parent-home { margin: 16px 0; text-align: center; font-size: 0.88rem; }
 .parent-home a { color: var(--accent); }
 
@@ -1171,8 +1285,16 @@ footer {
 @media (max-width: 800px) {
   .stats { grid-template-columns: 1fr 1fr; }
   .top { flex-direction: column; align-items: flex-start; padding-top: 24px; }
+  .schedule-edit-page .parent-home-editor-heading { padding: 18px; }
+  .schedule-edit-page .parent-home-student-select { grid-template-columns: minmax(145px, 0.4fr) minmax(0, 1fr); }
+  .schedule-edit-page .parent-personal-schedule-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .schedule-edit-page .parent-personal-schedule-heading span { text-align: left; }
+  .schedule-edit-page .manage-card.parent-student-form { padding: 16px; }
+  .parent-auth-panel { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .parent-auth-overview { max-width: none; }
+  .parent-auth-entry { padding: 20px 0 0; border-top: 1px solid var(--line); border-left: 0; }
   .manage-columns { grid-template-columns: minmax(0, 1fr); }
-  .schedule-edit-page .parent-home-schedule-content { padding: 10px; }
+  .schedule-edit-page .parent-home-schedule-content { padding: 0; }
   .parent-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .parent-editor-table { min-width: 720px; }
   .parent-editor-table thead th:first-child, .parent-editor-table tbody th { width: 78px; min-width: 78px; }
@@ -1184,9 +1306,6 @@ footer {
   .admin-student-heading { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
   .admin-student-counts { grid-column: 1; }
   .admin-student-heading button { grid-column: 2; grid-row: 1 / span 2; }
-  .attendance-row { grid-template-columns: minmax(0, 1fr) minmax(135px, 0.7fr); }
-  .attendance-row input { grid-column: 1 / -1; }
-  .parent-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .parent-editor-board-heading { align-items: flex-start; flex-direction: column; }
   .parent-lesson-edit-grid { grid-template-columns: minmax(0, 1fr); }
   .parent-lesson-edit-subject { grid-column: auto; }
@@ -1261,25 +1380,39 @@ footer {
 
 @media (max-width: 520px) {
   .manage-panel { padding: 14px; }
+  .schedule-edit-page .schedule-edit-login-card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .schedule-edit-page .parent-home-editor-heading { padding: 14px; }
+  .schedule-edit-page .parent-home-student-select { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; }
+  .schedule-edit-page .manage-card.parent-student-form { gap: 12px; padding: 12px; }
+  .schedule-edit-page .parent-quick-add { padding: 12px; }
+  .schedule-edit-page [data-save-schedule] { width: 100%; }
+  .parent-auth-panel { padding: 16px; }
+  .parent-auth-steps { gap: 10px; margin-top: 18px; }
+  .parent-auth-entry { padding-top: 16px; }
+  .parent-auth-form { padding: 16px; }
+  .parent-account-heading { align-items: flex-start; }
+  .parent-account-meta { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .parent-student-card { padding: 14px; }
+  .parent-student-heading { align-items: flex-start; flex-direction: column; }
+  .parent-student-form { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .parent-student-form button { width: 100%; }
+  .parent-add-student-details > summary { padding: 16px; }
+  .parent-add-student { padding: 14px; }
   #import-options-dialog[open] { padding: 14px; }
   .manage-form-grid { grid-template-columns: minmax(0, 1fr); }
-  .schedule-edit-page .parent-home-schedule-content { padding: 8px; }
+  .schedule-edit-page .parent-home-schedule-content { padding: 0; }
   .schedule-edit-page .manage-card.parent-student-form { padding: 8px; }
   .parent-editor-table { min-width: 660px; }
   .parent-editor-table thead th:first-child, .parent-editor-table tbody th { width: 62px; min-width: 62px; font-size: 0.68rem; }
   .parent-editor-table td[data-editor-drop] { height: 54px; }
-  .parent-editor-lesson { grid-template-columns: auto minmax(0, 1fr); }
-  .parent-editor-drag-handle { display: block; }
-  .parent-editor-lesson strong, .parent-editor-lesson small { grid-column: 2; }
+  .parent-editor-lesson { grid-template-columns: minmax(0, 1fr); }
+  .schedule-edit-page .parent-editor-lesson-actions { gap: 1px; }
+  .schedule-edit-page .parent-editor-lesson-action, .schedule-edit-page .parent-editor-drag-handle { width: 15px; height: 15px; }
+  .schedule-edit-page .parent-editor-lesson-action svg { width: 9px; height: 9px; }
   .parent-editor-school-lesson { grid-template-columns: auto minmax(0, 1fr); }
   .parent-editor-school-source { grid-column: 1; grid-row: 1; }
   .parent-editor-school-lesson strong { grid-column: 2; grid-row: 1; }
   .parent-editor-school-lesson small { grid-column: 1 / -1; }
-  .attendance-filter { align-items: stretch; flex-direction: column; }
-  .attendance-filter label { width: 100%; }
-  .attendance-row { grid-template-columns: minmax(0, 1fr); }
-  .attendance-row input { grid-column: auto; }
-  .parent-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .parent-quick-grid { grid-template-columns: minmax(0, 1fr); }
   .parent-quick-times { grid-template-columns: minmax(0, 1fr); }
   .admin-page-shortcut { align-self: flex-start; }

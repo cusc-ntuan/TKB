@@ -1,3 +1,5 @@
+import { subjectTheme } from "./timetable-view.js";
+
 const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
 const SESSIONS = ["Sáng", "Chiều", "Tối"];
 const PERIODS = Array.from({ length: 5 }, (_value, index) => String(index + 1));
@@ -93,28 +95,47 @@ function quickAddMarkup() {
 }
 
 function lessonCardMarkup(lesson, selectedId) {
+  const theme = subjectTheme(lesson.mon_hoc);
   const time = lesson.buoi === "Tối"
     ? [lesson.gio_bat_dau, lesson.gio_ket_thuc].filter(Boolean).join("–") || "Cần nhập giờ"
     : `Tiết ${normalizePeriod(lesson.tiet)}`;
   const metadata = [lesson.giao_vien, lesson.phong_hoc].filter(Boolean).join(" · ");
   const selected = lesson.id === selectedId;
   return `<article class="parent-editor-lesson${selected ? " selected" : ""}"
-    draggable="true" role="button" tabindex="0" aria-pressed="${selected}"
-    aria-label="${escapeHtml(`${lesson.mon_hoc}, ${normalizeDay(lesson.thu)}, buổi ${lesson.buoi}, ${time}. Chọn để cập nhật, sao chép hoặc xóa.`)}"
+    style="--subject-color:${theme.color};--subject-soft:${theme.soft}"
+    draggable="true"
     data-editor-lesson="${escapeHtml(lesson.id)}">
-      <span class="parent-editor-drag-handle" aria-hidden="true">⠿</span>
-      <strong>${escapeHtml(lesson.mon_hoc)}</strong>
+      <div class="parent-editor-lesson-heading">
+        <button type="button" class="parent-editor-lesson-select" data-select-lesson
+          aria-pressed="${selected}" aria-label="Chọn tiết ${escapeHtml(lesson.mon_hoc)}">
+          <strong>${escapeHtml(lesson.mon_hoc)}</strong>
+        </button>
+        <div class="parent-editor-lesson-actions" aria-label="Thao tác tiết học">
+          <span class="parent-editor-drag-handle" role="img" aria-label="Kéo để di chuyển tiết" title="Kéo để di chuyển tiết">⠿</span>
+          <button type="button" class="parent-editor-lesson-action" data-lesson-action="update" aria-label="Cập nhật tiết học" title="Cập nhật" draggable="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" class="parent-editor-lesson-action" data-lesson-action="copy" aria-label="Sao chép tiết học" title="Sao chép" draggable="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+          <button type="button" class="parent-editor-lesson-action danger" data-lesson-action="delete" aria-label="Xóa tiết học" title="Xóa" draggable="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
+          </button>
+        </div>
+      </div>
       <small>${escapeHtml(time)}</small>
       ${metadata ? `<small>${escapeHtml(metadata)}</small>` : ""}
     </article>`;
 }
 
 function schoolLessonCardMarkup(lesson) {
+  const theme = subjectTheme(lesson.mon_hoc);
   const time = lesson.buoi === "Tối"
     ? [lesson.gio_bat_dau, lesson.gio_ket_thuc].filter(Boolean).join("–") || "Buổi tối"
     : `Tiết ${normalizePeriod(lesson.tiet)}`;
   const metadata = [lesson.giao_vien, lesson.phong_hoc].filter(Boolean).join(" · ");
   return `<article class="parent-editor-lesson parent-editor-school-lesson"
+    style="--subject-color:${theme.color};--subject-soft:${theme.soft}"
     aria-label="${escapeHtml(`${lesson.mon_hoc}, ${normalizeDay(lesson.thu)}, buổi ${lesson.buoi}, ${time}. Thời khóa biểu trường, chỉ xem.`)}">
       <span class="parent-editor-school-source" role="img" aria-label="Thời khóa biểu trường, chỉ xem" title="Thời khóa biểu trường, chỉ xem">⛔</span>
       <strong>${escapeHtml(lesson.mon_hoc)}</strong>
@@ -194,10 +215,14 @@ function editorBoardMarkup(lessons, selectedId, schoolLessons) {
       <strong>Môn học</strong>
       <span class="parent-editor-subject-hint">Kéo môn vào ô lịch để thêm tiết</span>
       <div class="parent-editor-subject-list" role="list">
-        ${subjects.map((subject) => `
-          <span draggable="true" role="listitem" data-editor-subject="${escapeHtml(subject)}"
-            title="Kéo ${escapeHtml(subject)} vào ô thời khóa biểu">${escapeHtml(subject)}</span>
-        `).join("")}
+        ${subjects.map((subject) => {
+          const theme = subjectTheme(subject);
+          return `
+            <span draggable="true" role="listitem" data-editor-subject="${escapeHtml(subject)}"
+              style="--subject-color:${theme.color};--subject-soft:${theme.soft};border-color:${theme.color};color:${theme.color}"
+              title="Kéo ${escapeHtml(subject)} vào ô thời khóa biểu">${escapeHtml(subject)}</span>
+          `;
+        }).join("")}
       </div>
     </div>
     <div class="parent-editor-board-scroll">
@@ -245,20 +270,6 @@ function renderStudentForm() {
       ${quickAddMarkup()}
       <p class="manage-status" data-school-timetable-status role="status" aria-live="polite"></p>
       <div class="parent-editor-board" data-parent-editor-board></div>
-      <div class="parent-editor-selection" data-editor-selection hidden>
-        <span data-selected-lesson-label></span>
-        <div class="parent-editor-icon-actions">
-          <button type="button" class="parent-editor-icon-button" data-lesson-action="update" aria-label="Cập nhật tiết học" title="Cập nhật">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-          </button>
-          <button type="button" class="parent-editor-icon-button" data-lesson-action="copy" aria-label="Sao chép tiết học" title="Sao chép">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
-          </button>
-          <button type="button" class="parent-editor-icon-button danger" data-lesson-action="delete" aria-label="Xóa tiết học" title="Xóa">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
-          </button>
-        </div>
-      </div>
       <button type="submit" data-save-schedule>Lưu thời khóa biểu</button>
     </form>
     ${lessonDialogMarkup()}
@@ -295,23 +306,17 @@ function setFormDirty(form, status, dirty = true) {
   }
 }
 
-function updateSelectedLesson(form, lessons, selectedId) {
-  const selected = lessons.find((lesson) => lesson.id === selectedId);
-  const toolbar = form.querySelector("[data-editor-selection]");
-  toolbar.hidden = !selected;
-  form.querySelector("[data-selected-lesson-label]").textContent = selected
-    ? `${selected.mon_hoc} · ${normalizeDay(selected.thu)} · ${selected.buoi}${selected.buoi === "Tối" ? "" : ` · tiết ${normalizePeriod(selected.tiet)}`}`
-    : "";
+function updateSelectedLesson(form, selectedId) {
   form.querySelectorAll("[data-editor-lesson]").forEach((card) => {
     const active = card.dataset.editorLesson === selectedId;
     card.classList.toggle("selected", active);
-    card.setAttribute("aria-pressed", String(active));
+    card.querySelector("[data-select-lesson]").setAttribute("aria-pressed", String(active));
   });
 }
 
 function renderEditorBoard(form, lessons, selectedId, schoolLessons) {
   form.querySelector("[data-parent-editor-board]").innerHTML = editorBoardMarkup(lessons, selectedId, schoolLessons);
-  updateSelectedLesson(form, lessons, selectedId);
+  updateSelectedLesson(form, selectedId);
 }
 
 function syncLessonDialog(dialog, clearTimes = false) {
@@ -442,9 +447,10 @@ async function initializeEditor(root, onSaved = async () => {}) {
 
   content.innerHTML = `
     <div class="parent-home-editor-heading">
-      <div class="manage-intro"><h2>Chỉnh sửa thời khóa biểu học thêm</h2><p>TKB trường chỉ xem; các tiết cá nhân có thể thêm, cập nhật, sao chép, xóa hoặc kéo đổi vị trí.</p></div>
+      <div class="manage-intro"><p class="parent-kicker">LỊCH HỌC CÁ NHÂN</p><h2>Chỉnh sửa thời khóa biểu học thêm</h2><p>TKB trường chỉ xem; các tiết cá nhân có thể thêm, cập nhật, sao chép, xóa hoặc kéo đổi vị trí.</p></div>
     </div>
-    <label class="parent-home-student-select">Học sinh
+    <label class="parent-home-student-select">
+      <span class="parent-home-select-copy"><strong>Học sinh</strong><small>Chọn hồ sơ cần cập nhật</small></span>
       <select data-parent-student-select>${students.map((student) => `<option value="${student.id}">${escapeHtml(student.ho_va_ten)} · ${escapeHtml(student.lop)}</option>`).join("")}</select>
     </label>
     <div data-parent-student-editor></div>
@@ -544,10 +550,11 @@ async function initializeEditor(root, onSaved = async () => {}) {
       return;
     }
     const card = event.target.closest?.("[data-editor-lesson]");
-    if (card && (event.key === "Enter" || event.key === " ")) {
+    if (card && !event.target.closest("[data-lesson-action]")
+      && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       selectedLessonId = card.dataset.editorLesson;
-      updateSelectedLesson(currentForm(), draftLessons, selectedLessonId);
+      updateSelectedLesson(currentForm(), selectedLessonId);
     }
   });
 
@@ -555,8 +562,11 @@ async function initializeEditor(root, onSaved = async () => {}) {
     const form = currentForm();
     const action = event.target.closest("[data-lesson-action]");
     if (action) {
-      const lesson = draftLessons.find((item) => item.id === selectedLessonId);
+      const card = action.closest("[data-editor-lesson]");
+      const lesson = draftLessons.find((item) => item.id === card?.dataset.editorLesson);
       if (!lesson) return;
+      selectedLessonId = lesson.id;
+      updateSelectedLesson(form, selectedLessonId);
       if (action.dataset.lessonAction === "update") {
         openLessonDialog(editor, lesson);
       } else if (action.dataset.lessonAction === "copy") {
@@ -581,7 +591,7 @@ async function initializeEditor(root, onSaved = async () => {}) {
     const card = event.target.closest("[data-editor-lesson]");
     if (card) {
       selectedLessonId = card.dataset.editorLesson;
-      updateSelectedLesson(form, draftLessons, selectedLessonId);
+      updateSelectedLesson(form, selectedLessonId);
     } else if (event.target.closest("[data-cancel-edit]")) {
       discardPendingPaletteLesson();
       editor.querySelector("[data-lesson-dialog]").close();
@@ -604,7 +614,7 @@ async function initializeEditor(root, onSaved = async () => {}) {
     draggedLessonId = card.dataset.editorLesson;
     selectedLessonId = draggedLessonId;
     card.closest("[data-parent-editor-board]").classList.add("is-dragging");
-    updateSelectedLesson(currentForm(), draftLessons, selectedLessonId);
+    updateSelectedLesson(currentForm(), selectedLessonId);
     if (event.dataTransfer) {
       event.dataTransfer.setData("text/plain", draggedLessonId);
       event.dataTransfer.effectAllowed = "move";
