@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import test from "node:test";
 import ExcelJS from "exceljs";
 import { parseExcelBuffer } from "../src/lib/excel.js";
@@ -23,8 +22,14 @@ async function writeWorkbook(rows, sheetNames) {
   return workbook.xlsx.writeBuffer();
 }
 
-test("parses the bundled workbook data sheet", async () => {
-  const rows = await parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+test("parses a generated timetable workbook data sheet", async () => {
+  const buffer = await writeWorkbook(null, {
+    TKB: [
+      ["Họ và Tên", "Lớp", "Thứ", "Buổi", "Tiết", "Môn Học"],
+      ["Nguyễn Văn A", "10A1", "Thứ 2", "Sáng", "1", "Toán"],
+    ],
+  });
+  const rows = await parseExcelBuffer(buffer);
 
   assert.ok(rows.length > 0);
   assert.deepEqual(Object.keys(rows[0]), [
@@ -86,15 +91,18 @@ test("selects a valid data sheet instead of relying on sheet order", async () =>
   });
 });
 
-test("fills down student names in the bundled student timetable", async () => {
-  const rows = await parseExcelBuffer(fs.readFileSync("data/TKB.xlsx"));
+test("fills down student names in a generated student timetable", async () => {
+  const buffer = await writeWorkbook(null, {
+    TKB_Theo_Hoc_Sinh: [
+      ["Họ và Tên", "Lớp", "Thứ", "Buổi", "Tiết", "Môn Học"],
+      ["Nguyễn Văn A", "10A1", "Thứ 2", "Sáng", "1", "Toán"],
+      ["", "10A1", "Thứ 2", "Sáng", "2", "Ngữ văn"],
+    ],
+  });
+  const rows = await parseExcelBuffer(buffer);
   const studentNames = rows.map((row) => row.ho_va_ten).filter(Boolean);
 
-  if (!studentNames.length) {
-    assert.ok(rows.every((row) => row.ho_va_ten === ""));
-    return;
-  }
-  assert.ok(studentNames.length > 0);
+  assert.deepEqual(studentNames, ["Nguyễn Văn A", "Nguyễn Văn A"]);
 });
 
 test("adds missing QPAN lessons from the class matrix to every student", async () => {

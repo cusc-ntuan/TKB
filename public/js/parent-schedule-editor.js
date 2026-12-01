@@ -1,4 +1,5 @@
-import { subjectTheme } from "./timetable-view.js";
+import { requestJSON } from "./utils.js?v=__ASSET_VERSION__";
+import { subjectTheme } from "./timetable-view.js?v=__ASSET_VERSION__";
 
 const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
 const SESSIONS = ["Sáng", "Chiều", "Tối"];
@@ -286,27 +287,6 @@ function renderStudentForm() {
     </form>
     ${lessonDialogMarkup()}
   `;
-}
-
-async function requestJSON(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    cache: "no-store",
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(response.ok
-      ? "Phản hồi từ máy chủ không hợp lệ."
-      : `Máy chủ trả về lỗi ${response.status}.`);
-  }
-  if (!response.ok) throw new Error(data.error || "Không thể hoàn tất yêu cầu.");
-  return data;
 }
 
 function setStatus(element, message, isError = false) {

@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, '..', 'public');
-const htmlPaths = ['index.html', 'schedule-edit.html'].map((file) => path.join(publicDir, file));
+const htmlPaths = fs.readdirSync(publicDir)
+  .filter((file) => file.endsWith('.html'))
+  .map((file) => path.join(publicDir, file));
+const jsDir = path.join(publicDir, 'js');
+const jsPaths = fs.readdirSync(jsDir)
+  .filter((file) => file.endsWith('.js'))
+  .map((file) => path.join(jsDir, file));
 const now = new Date();
 const fallbackVersion = [
   String(now.getFullYear()),
@@ -15,15 +21,10 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12)
   || process.env.VERCEL_DEPLOYMENT_ID
   || fallbackVersion;
 
-for (const htmlPath of htmlPaths) {
-  const source = fs.readFileSync(htmlPath, 'utf8');
-  const updated = source.replace(/([?&]v=)[^"&]+/g, `$1${version}`);
-
-  if (updated === source) {
-    throw new Error(`Không tìm thấy asset version trong ${path.relative(publicDir, htmlPath)}`);
-  }
-
-  fs.writeFileSync(htmlPath, updated);
+for (const assetPath of [...htmlPaths, ...jsPaths]) {
+  const source = fs.readFileSync(assetPath, 'utf8');
+  const updated = source.replaceAll('__ASSET_VERSION__', version);
+  if (updated !== source) fs.writeFileSync(assetPath, updated);
 }
 
 const swPath = path.join(publicDir, 'sw.js');

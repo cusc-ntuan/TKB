@@ -1,12 +1,7 @@
+import { requestJSON } from "./utils.js?v=__ASSET_VERSION__";
+
 const $ = (id) => document.getElementById(id);
 const detailCache = new Map();
-
-async function requestJSON(url) {
-  const response = await fetch(url, { cache: "no-store" });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Không thể hoàn tất yêu cầu.");
-  return data;
-}
 
 function setStatus(message, isError = false) {
   const status = $("overview-status");

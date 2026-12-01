@@ -20,16 +20,47 @@ const {
   stats,
 } = await import("../src/lib/db.js");
 
+const fixtureLessons = [
+  {
+    ho_va_ten: "Nguyễn An",
+    lop: "10A",
+    thu: "Thứ 2",
+    buoi: "Sáng",
+    tiet: "1",
+    mon_hoc: "Toán",
+    phong_hoc: "",
+    giao_vien: "GV Toán",
+    loai_tiet: "Chính khóa",
+    ghi_chu: "",
+  },
+  {
+    ho_va_ten: "Trần Bình",
+    lop: "11A",
+    thu: "Thứ 3",
+    buoi: "Chiều",
+    tiet: "2",
+    mon_hoc: "Ngữ văn",
+    phong_hoc: "",
+    giao_vien: "GV Văn",
+    loai_tiet: "Chính khóa",
+    ghi_chu: "",
+  },
+];
+
 test.after(() => {
   fs.rmSync(testDataDir, { recursive: true, force: true });
 });
 
-test("initializes the database from bundled data", async () => {
+test("initializes without a bundled workbook and accepts local timetable rows", async () => {
+  const emptySummary = await stats();
+  assert.deepEqual(emptySummary, { total: 0, lop: 0, giao_vien: 0, ho_va_ten: 0 });
+
+  await replaceAll(fixtureLessons);
   const summary = await stats();
 
-  assert.ok(summary.total > 0);
-  assert.ok(summary.lop > 0);
-  assert.ok(summary.giao_vien > 0);
+  assert.equal(summary.total, fixtureLessons.length);
+  assert.equal(summary.lop, 2);
+  assert.equal(summary.giao_vien, 2);
 });
 
 test("filters lessons by class", async () => {
@@ -93,13 +124,14 @@ test("records import dates and preserves timetable data after an empty import", 
   await replaceAll([lesson], effectiveDate);
 
   const status = await dataStatus();
+  const totalBeforeEmptyImport = (await stats()).total;
   assert.ok(new Date(status.updatedAt).getTime() >= startedAt);
   assert.equal(status.effectiveDate, effectiveDate);
   await assert.rejects(
     replaceAll([]),
     /không có dòng thời khóa biểu hợp lệ/
   );
-  assert.equal((await stats()).total, 1);
+  assert.equal((await stats()).total, totalBeforeEmptyImport);
 });
 
 test("keeps manually added student lessons alongside imported lessons", async () => {

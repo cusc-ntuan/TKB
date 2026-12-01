@@ -1,3 +1,5 @@
+import { requestJSON } from "./utils.js?v=__ASSET_VERSION__";
+
 const $ = (id) => document.getElementById(id);
 const authPanel = $("parent-auth-panel");
 const accountPanel = $("parent-account");
@@ -8,20 +10,6 @@ const authTabs = [...document.querySelectorAll("[data-parent-auth]")];
 let authMode = "register";
 let parentStudents = [];
 const learnedLessonReports = new Map();
-
-async function requestJSON(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    cache: "no-store",
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Không thể hoàn tất yêu cầu.");
-  return data;
-}
 
 function setStatus(element, message, isError = false) {
   element.textContent = message;

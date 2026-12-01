@@ -1,11 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 import { config, env } from "../config.js";
-import { parseExcelBuffer } from "./excel.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tursoUrl = config.database.turso.url;
 const tursoToken = config.database.turso.authToken;
 const isTestFileDatabase = env.NODE_ENV === "test" && tursoUrl?.startsWith("file:");
@@ -227,22 +222,11 @@ async function initialize() {
         ["CREATE UNIQUE INDEX IF NOT EXISTS idx_parent_student_identity ON manual_students(owner_user_id, ho_va_ten, lop) WHERE owner_user_id IS NOT NULL"],
       ], "write");
 
-      const workbookPath = path.join(__dirname, "..", "..", "data", "TKB.xlsx");
-      const currentTotal = Number(
+      const total = Number(
         (await client.execute("SELECT COUNT(*) AS total FROM lessons")).rows[0].total
       );
-      let imported = 0;
-      let seededFromWorkbook = false;
-      if (currentTotal === 0 && fs.existsSync(workbookPath)) {
-        const rows = await parseExcelBuffer(fs.readFileSync(workbookPath));
-        await replaceRows(rows);
-        imported = rows.length;
-        seededFromWorkbook = true;
-      }
-      const total = currentTotal || imported;
       console.info("[database] Khởi tạo hoàn tất", {
         rows: total,
-        seededFromWorkbook,
         durationMs: Date.now() - startedAt,
       });
     })().catch((error) => {
