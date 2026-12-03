@@ -402,6 +402,38 @@ function updateCalendarLink(entity = selectedEntity()) {
   link.href = `/api/calendar/afternoon.ics?${params}`;
 }
 
+function isStandalonePwa() {
+  return window.matchMedia?.("(display-mode: standalone)").matches
+    || window.navigator.standalone === true;
+}
+
+function canShareCalendarFile() {
+  if (typeof navigator.share !== "function"
+    || typeof navigator.canShare !== "function"
+    || typeof File === "undefined") return false;
+  return navigator.canShare({
+    files: [new File([], "thoi-khoa-bieu-buoi-chieu.ics", { type: "text/calendar" })],
+  });
+}
+
+async function shareCalendarFile(url) {
+  try {
+    const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) {
+      const message = (await response.text()).trim();
+      throw new Error(message || "Không thể tải tệp lịch.");
+    }
+    const blob = await response.blob();
+    const file = new File([blob], "thoi-khoa-bieu-buoi-chieu.ics", { type: "text/calendar" });
+    await navigator.share({ files: [file], title: "Lịch học buổi chiều" });
+  } catch (error) {
+    if (error?.name === "AbortError") return;
+    showFlash(error instanceof TypeError
+      ? "Không thể tải hoặc chia sẻ tệp lịch. Vui lòng thử lại."
+      : `Không thể mở tệp lịch: ${error.message}`, true);
+  }
+}
+
 function readCachedLessons(params) {
   try {
     const parsed = JSON.parse(localStorage.getItem(LESSONS_CACHE_KEY) || "null");
@@ -860,6 +892,10 @@ if (shareLinkBtn) {
     }
 
     updateCalendarLink(entity);
+    if (isStandalonePwa() && canShareCalendarFile()) {
+      event.preventDefault();
+      void shareCalendarFile(shareLinkBtn.href);
+    }
   });
 }
 
