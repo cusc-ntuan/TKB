@@ -72,6 +72,10 @@ function dayRank(value) {
   return index < 0 ? 99 : index;
 }
 
+function currentDay() {
+  return ["CN", ...DAY_ORDER.slice(0, 6)][new Date().getDay()];
+}
+
 function sameDay(left, right) {
   return left === right || (SUNDAY_NAMES.has(left) && SUNDAY_NAMES.has(right));
 }
@@ -144,8 +148,12 @@ function renderCards(items, mode, sortByTime = false) {
     : '<span class="empty-cell">-</span>';
 }
 
-function renderCell(day, session, period, items, mode, sortByTime = false) {
-  return `<td data-day="${escapeHtml(day)}" data-session="${escapeHtml(session)}" data-period="${escapeHtml(period)}">${renderCards(items, mode, sortByTime)}</td>`;
+function renderCell(day, session, period, items, mode, sortByTime = false, isCurrentDay = false) {
+  return `<td data-day="${escapeHtml(day)}" data-session="${escapeHtml(session)}" data-period="${escapeHtml(period)}" data-current-day="${isCurrentDay}">${renderCards(items, mode, sortByTime)}</td>`;
+}
+
+function renderDayHeader(day, today) {
+  return `<th data-day-header="${escapeHtml(day)}" data-current-day="${sameDay(day, today)}">${escapeHtml(day)}</th>`;
 }
 
 function sessionClass(session) {
@@ -165,7 +173,7 @@ function renderSessionHeader(session, note = "") {
   return `<div class="session-title"><span></span><div><h2>${escapeHtml(sessionTitle(session))}</h2>${note ? `<p>${escapeHtml(note)}</p>` : ""}</div></div>`;
 }
 
-function renderWeeklySession(lessons, days, session, mode) {
+function renderWeeklySession(lessons, days, session, mode, today) {
   const sessionLessons = lessons.filter((lesson) => (lesson.buoi || "—") === session);
   if (session === "Tối") {
     const cells = days.map((day) => renderCell(
@@ -174,11 +182,12 @@ function renderWeeklySession(lessons, days, session, mode) {
       "",
       sessionLessons.filter((lesson) => lesson.thu === day),
       mode,
-      true
+      true,
+      sameDay(day, today)
     )).join("");
     return `<section class="session-board session-board--${sessionClass(session)}">
       ${renderSessionHeader(session)}
-      <table class="grid week-grid"><thead><tr><th>Buổi</th>${days.map((day) => `<th>${escapeHtml(day)}</th>`).join("")}</tr></thead>
+      <table class="grid week-grid"><thead><tr><th>Buổi</th>${days.map((day) => renderDayHeader(day, today)).join("")}</tr></thead>
         <tbody><tr><td><strong>Buổi tối</strong></td>${cells}</tr></tbody>
       </table>
     </section>`;
@@ -191,14 +200,16 @@ function renderWeeklySession(lessons, days, session, mode) {
       session,
       period,
       sessionLessons.filter((lesson) => lesson.thu === day && lesson.tiet === period),
-      mode
+      mode,
+      false,
+      sameDay(day, today)
     )).join("");
     const time = periodTime(session, period);
     return `<tr><td><strong>Tiết ${escapeHtml(periodLabel(period))}</strong>${time ? `<small>${escapeHtml(time)}</small>` : ""}</td>${cells}</tr>`;
   }).join("");
   return `<section class="session-board session-board--${sessionClass(session)}">
     ${renderSessionHeader(session, SESSION_TIMES[session]?.note)}
-    <table class="grid week-grid"><thead><tr><th>Tiết / giờ</th>${days.map((day) => `<th>${escapeHtml(day)}</th>`).join("")}</tr></thead>
+    <table class="grid week-grid"><thead><tr><th>Tiết / giờ</th>${days.map((day) => renderDayHeader(day, today)).join("")}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </section>`;
@@ -262,7 +273,7 @@ function renderDayView(lessons, day, mode) {
   </div>`;
 }
 
-function renderWeekView(lessons, mode) {
+function renderWeekView(lessons, mode, today) {
   const days = uniqueSorted(lessons.map((lesson) => lesson.thu), dayRank);
   const sessions = uniqueSorted(
     lessons.map((lesson) => lesson.buoi || "—"),
@@ -271,7 +282,7 @@ function renderWeekView(lessons, mode) {
   const sections = [];
   for (const session of sessions) {
     if (session === "Chiều" && sessions.includes("Sáng")) sections.push(renderLunchBreak());
-    sections.push(renderWeeklySession(lessons, days, session, mode));
+    sections.push(renderWeeklySession(lessons, days, session, mode, today));
   }
   return `<div class="timetable-stack timetable-week-stack">${sections.join("")}</div>`;
 }
@@ -281,13 +292,14 @@ function renderTimetableView(lessons, {
   day = "",
   mode = "parent",
   emptyMessage = "Chưa có thời khóa biểu.",
+  today = currentDay(),
 } = {}) {
   if (!lessons.length) return `<p class="empty">${escapeHtml(emptyMessage)}</p>`;
   if (view === "day") {
     const selectedDay = day || uniqueSorted(lessons.map((lesson) => lesson.thu), dayRank)[0];
     return renderDayView(lessons, selectedDay, mode);
   }
-  return renderWeekView(lessons, mode);
+  return renderWeekView(lessons, mode, today);
 }
 
 export { renderTimetableView, sameDay, subjectTheme };

@@ -648,7 +648,7 @@ function renderBoard(emptyMessage = "Không có tiết phù hợp bộ lọc. H�
     legend.innerHTML = subjects
       .map((subject) => {
         const theme = subjectTheme(subject);
-        return `<span class="chip" style="--subject-color:${theme.color};--subject-soft:${theme.soft};border-color:${theme.color};color:${theme.color}">${escapeHtml(subject)}</span>`;
+        return `<span class="chip" style="--subject-color:${theme.color};--subject-soft:${theme.soft}">${escapeHtml(subject)}</span>`;
       })
       .join("");
   }

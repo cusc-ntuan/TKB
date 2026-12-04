@@ -25,6 +25,34 @@ test("weekly timetable groups evening lessons and inserts the lunch break", () =
   assert.equal((timetable.match(/<strong>Buổi tối<\/strong>/g) || []).length, 1);
 });
 
+test("weekly timetable marks the current day column without marking other days", () => {
+  const timetable = renderTimetableView([
+    ...lessons,
+    { thu: "Thứ 3", buoi: "Sáng", tiet: "1", mon_hoc: "Hóa học" },
+  ], {
+    view: "week",
+    today: "Thứ 2",
+  });
+
+  assert.match(timetable, /data-day-header="Thứ 2" data-current-day="true"/);
+  assert.match(timetable, /data-day="Thứ 2"[^>]*data-current-day="true"/);
+  assert.match(timetable, /data-day-header="Thứ 3" data-current-day="false"/);
+  assert.match(timetable, /data-day="Thứ 3"[^>]*data-current-day="false"/);
+});
+
+test("weekly timetable treats Sunday aliases as the same current day", () => {
+  const timetable = renderTimetableView([
+    { thu: "Chủ nhật", buoi: "Sáng", tiet: "1", mon_hoc: "Toán" },
+    { thu: "Thứ 2", buoi: "Sáng", tiet: "1", mon_hoc: "Ngữ văn" },
+  ], {
+    view: "week",
+    today: "CN",
+  });
+
+  assert.match(timetable, /data-day-header="Chủ nhật" data-current-day="true"/);
+  assert.match(timetable, /data-day-header="Thứ 2" data-current-day="false"/);
+});
+
 test("day timetable presents morning, lunch, afternoon, and evening in order", () => {
   const timetable = renderTimetableView(lessons, {
     view: "day",
