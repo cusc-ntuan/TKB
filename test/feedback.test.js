@@ -28,32 +28,32 @@ test('createFeedbackIssue sends feedback to the fixed GitHub issues API', async 
     {
       token: 'test-token',
       owner: 'cusc-ntuan',
-      repo: 'TKB_LTT',
+      repo: 'TKB',
       fetchImpl: async (url, options) => {
         request = { url, options };
         return {
           ok: true,
-          json: async () => ({ number: 42, html_url: 'https://github.com/cusc-ntuan/TKB_LTT/issues/42' }),
+          json: async () => ({ number: 42, html_url: 'https://github.com/cusc-ntuan/TKB/issues/42' }),
         };
       },
     }
   );
 
-  assert.equal(request.url, 'https://api.github.com/repos/cusc-ntuan/TKB_LTT/issues');
+  assert.equal(request.url, 'https://api.github.com/repos/cusc-ntuan/TKB/issues');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.Authorization, 'Bearer test-token');
   assert.deepEqual(JSON.parse(request.options.body), {
     title: '[Góp ý] Thêm bộ lọc',
     body: 'Mong có bộ lọc theo phòng học.\n\n---\nGửi từ chức năng góp ý trên website TKB.',
   });
-  assert.deepEqual(issue, { number: 42, url: 'https://github.com/cusc-ntuan/TKB_LTT/issues/42' });
+  assert.deepEqual(issue, { number: 42, url: 'https://github.com/cusc-ntuan/TKB/issues/42' });
 });
 
 test('createFeedbackIssue reports missing configuration and GitHub failures', async () => {
   await assert.rejects(
     createFeedbackIssue({ type: 'other', title: 'Góp ý', message: 'Nội dung góp ý đầy đủ.' }, {
       owner: 'cusc-ntuan',
-      repo: 'TKB_LTT',
+      repo: 'TKB',
     }),
     { status: 503 }
   );
@@ -62,7 +62,7 @@ test('createFeedbackIssue reports missing configuration and GitHub failures', as
     createFeedbackIssue({ type: 'other', title: 'Góp ý', message: 'Nội dung góp ý đầy đủ.' }, {
       token: 'test-token',
       owner: 'cusc-ntuan',
-      repo: 'TKB_LTT',
+      repo: 'TKB',
       fetchImpl: async () => ({ ok: false, status: 403 }),
     }),
     { status: 502 }
@@ -80,12 +80,12 @@ test('feedback configuration is passed to the GitHub issue service', async () =>
         requestUrl = url;
         return {
           ok: true,
-          json: async () => ({ number: 13, html_url: 'https://github.com/cusc-ntuan/TKB_LTT/issues/13' }),
+          json: async () => ({ number: 13, html_url: 'https://github.com/cusc-ntuan/TKB/issues/13' }),
         };
       },
     }
   );
 
-  assert.equal(requestUrl, 'https://api.github.com/repos/cusc-ntuan/TKB_LTT/issues');
+  assert.equal(requestUrl, 'https://api.github.com/repos/cusc-ntuan/TKB/issues');
   assert.equal(issue.number, 13);
 });

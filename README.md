@@ -10,7 +10,7 @@
 Web app tra cứu thời khóa biểu theo lớp, giáo viên và học sinh, với giao diện sạch, nhanh và dễ dùng.
 
 - Live: https://xemtkb.io.vn
-- Repo: https://github.com/cusc-ntuan/TKB_LTT
+- Repo: https://github.com/cusc-ntuan/TKB
 
 ## Features
 

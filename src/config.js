@@ -20,7 +20,7 @@ const config = {
   feedback: {
     token: env.GITHUB_FEEDBACK_TOKEN || null,
     owner: 'cusc-ntuan',
-    repo: 'TKB_LTT',
+    repo: 'TKB',
   },
   admin: {
     username: env.ADMIN_USERNAME || null,
