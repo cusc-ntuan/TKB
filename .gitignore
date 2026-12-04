@@ -7,3 +7,5 @@ uploads/
 .env.*
 !.env.example
 .DS_Store
+.github/prompts/
+.github/skills/

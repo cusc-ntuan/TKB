@@ -176,43 +176,19 @@ export function renderAdminLoginPage(message) {
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#123b63" />
   <title>Đăng nhập quản trị</title>
-  <style>
-    :root {
-      --bg: #0f172a; --panel: #ffffff; --text: #0f172a; --muted: #475569; --primary: #172a3a; --primary-soft: #e2e8f0; --danger: #b91c1c;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Arial, sans-serif;
-      background: linear-gradient(135deg, #e2e8f0, #f8fafc);
-      color: var(--text);
-    }
-    .panel {
-      width: min(92vw, 440px); background: var(--panel); border-radius: 18px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
-      padding: 2rem;
-    }
-    h1 { margin: 0 0 0.5rem; font-size: 1.6rem; }
-    p { margin: 0 0 1.2rem; color: var(--muted); line-height: 1.5; }
-    .error { color: var(--danger); background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
-    form { display: grid; gap: 0.9rem; }
-    label { font-weight: 600; display: grid; gap: 0.35rem; }
-    input {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0.85rem 0.95rem; font-size: 1rem;
-    }
-    input:focus { outline: 2px solid rgba(23, 42, 58, 0.18); border-color: var(--primary); }
-    button {
-      border: none; border-radius: 10px; background: var(--primary); color: white; padding: 0.9rem 1rem; font-size: 1rem; font-weight: 700; cursor: pointer;
-    }
-    button:hover { filter: brightness(1.05); }
-    .meta { margin-top: 1rem; font-size: 0.88rem; color: var(--muted); }
-  </style>
+  <link rel="stylesheet" href="/styles/main.css" />
 </head>
-<body>
-  <main class="panel">
-    <h1>Đăng nhập quản trị</h1>
-    <p>Trang nhập dữ liệu chỉ dành cho quản trị viên.</p>
-    ${isAdminConfigured() ? '' : '<div class="error">Tài khoản admin chưa khả dụng. Cần cấu hình ADMIN_USERNAME, ADMIN_PASSWORD và ADMIN_SESSION_SECRET tối thiểu 32 byte.</div>'}
+<body class="admin-login-shell">
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <main id="main-content" class="admin-login-card" aria-labelledby="admin-login-title">
+    <a class="admin-login-brand" href="/" aria-label="Về trang chủ">TKB</a>
+    <p class="admin-login-kicker">KHU VỰC QUẢN TRỊ</p>
+    <h1 id="admin-login-title">Đăng nhập quản trị</h1>
+    <p class="admin-login-description">Trang nhập dữ liệu chỉ dành cho quản trị viên.</p>
+    ${isAdminConfigured() ? '' : '<div class="admin-login-error" role="alert">Tài khoản admin chưa khả dụng. Cần cấu hình ADMIN_USERNAME, ADMIN_PASSWORD và ADMIN_SESSION_SECRET tối thiểu 32 byte.</div>'}
     ${!isAdminConfigured() ? '' : `<form method="POST" action="/api/admin/login">
       <input type="hidden" name="redirectTo" value="/import" />
       <label>
@@ -225,7 +201,8 @@ export function renderAdminLoginPage(message) {
       </label>
       <button type="submit">Đăng nhập</button>
     </form>`}
-    <p class="meta">${defaultMessage}</p>
+    <p class="admin-login-status" role="status">${defaultMessage}</p>
+    <a class="admin-login-home" href="/">Về trang thời khóa biểu</a>
   </main>
 </body>
 </html>`;

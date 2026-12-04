@@ -14,6 +14,7 @@ const {
   createAdminSessionToken,
   isAdminConfigured,
   isSessionSecretConfigured,
+  renderAdminLoginPage,
   verifyAdminSessionToken,
 } = await import('../src/lib/auth.js');
 
@@ -22,6 +23,15 @@ test('admin session token validates the expected username', () => {
   const token = createAdminSessionToken('admin');
   assert.equal(verifyAdminSessionToken(token), 'admin');
   assert.equal(verifyAdminSessionToken('invalid.token'), null);
+});
+
+test('admin login page uses shared styles and exposes accessible navigation', () => {
+  const html = renderAdminLoginPage('Vui lòng đăng nhập.');
+
+  assert.match(html, /href="\/styles\/main\.css"/);
+  assert.match(html, /class="skip-link" href="#main-content"/);
+  assert.match(html, /<main id="main-content" class="admin-login-card"/);
+  assert.match(html, /href="\/">Về trang thời khóa biểu<\/a>/);
 });
 
 test('admin session signing and verification are disabled without a strong configured secret', () => {
