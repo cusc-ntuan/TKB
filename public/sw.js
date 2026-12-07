@@ -74,6 +74,7 @@ self.addEventListener("fetch", (event) => {
   if (sameOrigin(url) && (
     url.pathname === "/sw.js"
     || url.pathname === "/import"
+    || url.pathname === "/help"
     || url.pathname === "/parents"
     || url.pathname === "/manage"
     || url.pathname === "/schedule-edit"

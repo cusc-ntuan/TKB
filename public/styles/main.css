@@ -507,6 +507,7 @@ footer > span {
   flex-wrap: wrap;
 }
 
+.help-link,
 .admin-link,
 .github-link,
 .parent-link {
@@ -530,7 +531,8 @@ footer > span {
 
 .admin-link:hover,
 .github-link:hover,
-.parent-link:hover {
+.parent-link:hover,
+.help-link:hover {
   transform: translateY(-2px);
   border-color: rgba(23, 42, 58, 0.22);
   background: linear-gradient(180deg, rgba(255,255,255,1), rgba(245,247,250,0.96));
@@ -539,14 +541,16 @@ footer > span {
 
 .admin-link:focus-visible,
 .github-link:focus-visible,
-.parent-link:focus-visible {
+.parent-link:focus-visible,
+.help-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .admin-link svg,
 .github-link svg,
-.parent-link svg { display: block; }
+.parent-link svg,
+.help-link svg { display: block; }
 
 .admin-page-shortcut {
   display: inline-flex;
@@ -1092,6 +1096,209 @@ footer > span {
 .parent-home { margin: 16px 0; text-align: center; font-size: 0.88rem; }
 .parent-home a { color: var(--accent); }
 
+/* Help page */
+.help-page {
+  width: min(1080px, calc(100% - 32px));
+  max-width: 1080px;
+  padding-bottom: 40px;
+}
+.help-top { width: min(1080px, calc(100% - 32px)); }
+.help-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.75fr);
+  gap: 28px;
+  margin-top: 16px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eef8fb, #fff 72%);
+  box-shadow: var(--shadow);
+}
+.help-kicker {
+  margin: 0 0 7px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.help-hero h2, .help-section-heading h2 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.help-hero h2 { font-size: clamp(1.35rem, 3vw, 2rem); }
+.help-hero > div > p:not(.help-kicker) {
+  max-width: 620px;
+  color: var(--muted);
+}
+.help-primary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.help-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-steps li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.help-steps li > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 800;
+}
+.help-steps strong, .help-steps small { display: block; }
+.help-steps small { margin-top: 2px; color: var(--muted); }
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.help-card, .help-section, .help-faq {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+.help-card { padding: 20px; }
+.help-card-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.help-card h2 { margin: 13px 0 8px; font-size: 1.05rem; }
+.help-card ol, .help-card ul { margin: 0; padding-left: 20px; color: #40586d; }
+.help-card li { margin: 7px 0; }
+.help-section { margin-top: 14px; padding: 22px; }
+.help-section-heading { margin-bottom: 14px; }
+.help-parent-main {
+  margin-top: 16px;
+  border: 2px solid #c8e1e9;
+  background: linear-gradient(180deg, #ffffff 0, #fbfdfe 100%);
+}
+.help-parent-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.help-parent-heading h2 { font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+.help-parent-heading > div > p:last-child {
+  max-width: 760px;
+  margin: 7px 0 0;
+  color: var(--muted);
+}
+.help-parent-heading .help-primary-link { flex: 0 0 auto; }
+.help-parent-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.help-parent-steps li {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7fbfd;
+}
+.help-parent-steps li > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 8px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.help-parent-steps strong, .help-parent-steps small { display: block; }
+.help-parent-steps strong { font-size: 0.82rem; line-height: 1.35; }
+.help-parent-steps small { margin-top: 5px; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
+.help-parent-guides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.help-parent-guides article {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.help-parent-guides h3 { margin: 0 0 8px; font-size: 0.98rem; }
+.help-parent-guides ol, .help-parent-guides ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #40586d;
+  line-height: 1.55;
+}
+.help-parent-guides li { margin: 6px 0; }
+.help-parent-guides a { color: var(--accent); font-weight: 700; }
+.help-parent-faq { margin-top: 10px; }
+.help-two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.help-two-column h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.help-two-column p { margin: 7px 0; color: #40586d; }
+.help-two-column a, .help-back a { color: var(--accent); font-weight: 700; }
+.help-definitions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.help-definitions div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f7fafc;
+}
+.help-definitions dt { font-weight: 800; }
+.help-definitions dd { margin: 0; color: #40586d; }
+.help-faq { margin-top: 10px; padding: 0 16px; box-shadow: none; }
+.help-faq summary { padding: 16px 0; cursor: pointer; font-weight: 700; }
+.help-faq p { margin: 0; padding: 0 0 16px; color: #40586d; }
+.help-back { margin-top: 18px; text-align: center; }
+
 .import-admin-page { display: block; padding-bottom: 40px; }
 .import-admin-card { width: 100%; }
 #import-options-dialog[open] {
@@ -1322,6 +1529,20 @@ footer > span {
 #feedback-status.error { color: #9a3412; }
 
 @media (max-width: 800px) {
+  .help-hero,
+  .help-grid,
+  .help-two-column,
+  .help-definitions,
+  .help-parent-guides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .help-hero { padding: 20px; }
+  .help-page { width: calc(100% - 24px); }
+  .help-top { width: calc(100% - 24px); }
+  .help-parent-heading { flex-direction: column; }
+  .help-parent-heading .help-primary-link { width: 100%; justify-content: center; }
+  .help-parent-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .help-definitions div { grid-template-columns: 76px minmax(0, 1fr); }
   .stats { grid-template-columns: 1fr 1fr; }
   .top { flex-direction: column; align-items: flex-start; padding-top: 24px; }
   .schedule-edit-page .parent-home-student-select { grid-template-columns: minmax(145px, 0.4fr) minmax(0, 1fr); }
@@ -1422,6 +1643,7 @@ footer > span {
 }
 
 @media (max-width: 520px) {
+  .help-parent-steps { grid-template-columns: minmax(0, 1fr); }
   .top { padding-top: 18px; }
   .brand { gap: 12px; }
   .brand h1 { font-size: 1.3rem; }
