@@ -51,8 +51,15 @@ test("serves an inline iCalendar file with standard headers and CRLF lines", asy
     ghi_chu: "",
   }], "2026-10-19");
 
+  const user = await db.createParentUser("calendar.inline", "unused-test-hash");
+  await db.createParentStudent(user.id, {
+    ho_va_ten: "Nguyễn An",
+    lop: "10A",
+  });
+  const cookie = `tkb_parent_session=${createParentSessionToken(user.id)}`;
   const response = await fetch(
-    `${baseUrl}/api/calendar/afternoon.ics?mode=lop&lop=10A`
+    `${baseUrl}/api/calendar/afternoon.ics?mode=ho_va_ten&ho_va_ten=${encodeURIComponent("Nguyễn An")}`,
+    { headers: { Cookie: cookie } }
   );
   const calendar = await response.text();
 
@@ -71,11 +78,11 @@ test("serves an inline iCalendar file with standard headers and CRLF lines", asy
   }
 });
 
-test("requires a selected timetable entity before exporting a calendar", async () => {
+test("requires parent login before exporting a calendar", async () => {
   const response = await fetch(`${baseUrl}/api/calendar/afternoon.ics`);
 
-  assert.equal(response.status, 400);
-  assert.match(await response.text(), /Vui lòng chọn/);
+  assert.equal(response.status, 401);
+  assert.match(await response.text(), /đăng nhập/);
 });
 
 test("includes only the authenticated parent's own timetable in calendar exports", async (t) => {
@@ -116,7 +123,7 @@ test("includes only the authenticated parent's own timetable in calendar exports
     entityLabel: student.ho_va_ten,
   }));
   const anonymousResponse = await fetch(url);
-  assert.equal(anonymousResponse.status, 404);
+  assert.equal(anonymousResponse.status, 401);
 
   const response = await fetch(url, {
     headers: { Cookie: cookie },

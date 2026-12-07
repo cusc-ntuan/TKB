@@ -67,7 +67,7 @@ body {
   padding-top: 12px;
 }
 .top-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.upload, #reload, #print, #open-feedback, #today, #share-link, #open-parent-schedule-editor {
+.upload, #reload, #print, #open-feedback, #today, #calendar-link, #open-parent-schedule-editor {
   border: 0; border-radius: 10px; padding: 10px 16px;
   font: inherit; font-weight: 600; cursor: pointer;
   transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
@@ -76,12 +76,12 @@ body {
 #reload { background: var(--accent); color: #fff; }
 #print, #open-feedback, #open-parent-schedule-editor { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
 #open-parent-schedule-editor { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
-.upload:hover, #reload:hover, #print:hover, #open-feedback:hover, #today:hover, #share-link:hover, #open-parent-schedule-editor:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
-#today, #share-link { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
+.upload:hover, #reload:hover, #print:hover, #open-feedback:hover, #today:hover, #calendar-link:hover, #open-parent-schedule-editor:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 42, 58, 0.12); }
+#today { background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); }
 #today { padding: 8px 12px; }
-#share-link { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; text-decoration: none; }
-.mode-filter > #share-link { flex: 0 0 42px; }
-.share-icon { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#calendar-link { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; background: rgba(255, 255, 255, 0.72); color: var(--ink); border: 1px solid var(--line); text-decoration: none; }
+.mode-filter > #calendar-link { flex: 0 0 42px; }
+.calendar-icon { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .pull-refresh {
   position: fixed;
@@ -1653,7 +1653,7 @@ footer > span {
   .top, main, footer, .actions-row, .flash { width: calc(100% - 24px); }
   .mode-filter { grid-template-columns: minmax(94px, 0.34fr) minmax(0, 1fr) 40px; }
   .mode-filter select, .mode-filter [id="entity"] { min-height: 44px; }
-  #share-link { width: 40px; height: 40px; }
+  #calendar-link { width: 40px; height: 40px; }
   .view-controls { margin-top: 8px; padding-top: 10px; }
   .view-switch button, .day-list button { min-height: 42px; }
   .board { border-radius: 14px; }

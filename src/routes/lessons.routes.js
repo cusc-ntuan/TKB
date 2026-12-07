@@ -23,31 +23,31 @@ function registerLessonRoutes(app) {
     res.set('Cache-Control', 'private, no-store');
     const mode = typeof req.query.mode === 'string' ? req.query.mode : '';
     const entity = typeof req.query[mode] === 'string' ? req.query[mode].trim() : '';
-    if (!['lop', 'giao_vien', 'ho_va_ten'].includes(mode) || !entity) {
-      return res.status(400).type('text/plain').send('Vui lòng chọn lớp, giáo viên hoặc học sinh trước khi thêm lịch.');
+    const parentUserId = getParentUserId(req);
+    if (!parentUserId) {
+      return res.status(401).type('text/plain').send('Vui lòng đăng nhập tài khoản phụ huynh trước khi tạo lịch.');
+    }
+    if (mode !== 'ho_va_ten' || !entity) {
+      return res.status(400).type('text/plain').send('Vui lòng chọn học sinh đã đăng ký trước khi tạo lịch.');
     }
 
     try {
       const filters = { [mode]: entity, buoi: 'Chiều' };
       const lessons = await listLessons(filters);
-      const parentUserId = getParentUserId(req);
-      if (parentUserId) {
-        const students = await listParentStudents(parentUserId);
-        const parentLessons = students.flatMap((student) => student.lessons
-          .filter((lesson) => {
-            const matchesEntity = mode === 'lop' ? student.lop === entity
-              : mode === 'ho_va_ten' ? student.ho_va_ten === entity
-                : lesson.giao_vien === entity;
-            return matchesEntity && lesson.buoi === 'Chiều';
-          })
-          .map((lesson) => ({
-            ...lesson,
-            student_id: student.id,
-            ho_va_ten: student.ho_va_ten,
-            lop: student.lop,
-          })));
-        lessons.push(...parentLessons);
+      const students = await listParentStudents(parentUserId);
+      const registeredStudent = students.find((student) => student.ho_va_ten === entity);
+      if (!registeredStudent) {
+        return res.status(403).type('text/plain').send('Tên học sinh không thuộc tài khoản đã đăng nhập.');
       }
+      const parentLessons = registeredStudent.lessons
+        .filter((lesson) => lesson.buoi === 'Chiều')
+        .map((lesson) => ({
+          ...lesson,
+          student_id: registeredStudent.id,
+          ho_va_ten: registeredStudent.ho_va_ten,
+          lop: registeredStudent.lop,
+        }));
+      lessons.push(...parentLessons);
 
       const status = await dataStatus();
       const calendar = buildAfternoonCalendar(lessons, {

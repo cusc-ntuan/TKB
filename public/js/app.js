@@ -15,8 +15,15 @@ const LESSONS_CACHE_KEY = "tkb-lessons-cache";
 const DATASET_STATUS_KEY = "tkb-dataset-status";
 const PRESENCE_STORAGE_KEY = "tkb-client-id";
 const PULL_REFRESH_THRESHOLD = 72;
-const sharedParams = new URLSearchParams(window.location.search);
 let lessonsRequestId = 0;
+
+(() => {
+  const url = new URL(window.location.href);
+  const filterKeys = ["mode", "lop", "giao_vien", "ho_va_ten", "buoi", "q", "view", "day"];
+  if (!filterKeys.some((key) => url.searchParams.has(key))) return;
+  filterKeys.forEach((key) => url.searchParams.delete(key));
+  window.history.replaceState(null, "", url);
+})();
 
 const savedFilters = (() => {
   try {
@@ -27,15 +34,14 @@ const savedFilters = (() => {
 })();
 
 const state = {
-  mode: MODE_LABEL[sharedParams.get("mode")] ? sharedParams.get("mode")
-    : MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
-  view: sharedParams.get("view") === "day" || sharedParams.get("view") === "week"
-    ? sharedParams.get("view") : savedFilters.view === "day" ? "day" : "week",
-  day: sharedParams.get("day") || savedFilters.day || "",
+  mode: MODE_LABEL[savedFilters.mode] ? savedFilters.mode : "lop",
+  view: savedFilters.view === "day" ? "day" : "week",
+  day: savedFilters.day || "",
   filters: null,
   lessons: [],
   parentLessons: [],
   parentStudents: [],
+  parentAuthenticated: false,
   learnedLessonsByStudent: new Map(),
   learnedLessonsReady: false,
   datasetVersion: "",
@@ -95,21 +101,6 @@ function saveFilters() {
   try {
     localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(savedFilters));
   } catch (_err) {}
-  syncFiltersToUrl();
-}
-
-function syncFiltersToUrl() {
-  const url = new URL(window.location.href);
-  const modeKeys = Object.keys(MODE_LABEL);
-  for (const key of [...modeKeys, "mode", "buoi", "q", "view", "day"]) {
-    url.searchParams.delete(key);
-  }
-  url.searchParams.set("mode", state.mode);
-  const entity = $("entity")?.value.trim() || savedFilters.entityByMode?.[state.mode] || "";
-  if (entity) url.searchParams.set(state.mode, entity);
-  url.searchParams.set("view", state.view);
-  if (state.view === "day" && state.day) url.searchParams.set("day", state.day);
-  window.history.replaceState(null, "", url);
 }
 
 function ensureSelectedModeAvailable() {
@@ -296,18 +287,16 @@ async function loadDataStatus() {
 }
 
 async function loadFilters() {
-  const urlParams = new URLSearchParams(window.location.search);
   const [publicFilters, parentTimetable] = await Promise.all([
     fetchJSON("/api/filters"),
     fetchJSON("/api/parents/timetable"),
   ]);
+  state.parentAuthenticated = parentTimetable.authenticated === true;
   state.parentLessons = parentTimetable.authenticated ? parentTimetable.lessons : [];
   state.parentStudents = parentTimetable.authenticated ? parentTimetable.students || [] : [];
   if (parentTimetable.authenticated) {
-    const hasSharedSelection = ["mode", "lop", "giao_vien", "ho_va_ten"]
-      .some((key) => urlParams.has(key));
     const hasSavedSelection = Object.values(savedFilters.entityByMode || {}).some(Boolean);
-    if (!hasSharedSelection && !hasSavedSelection && parentTimetable.filters.ho_va_ten?.length) {
+    if (!hasSavedSelection && parentTimetable.filters.ho_va_ten?.length) {
       state.mode = "ho_va_ten";
       savedFilters.entityByMode = savedFilters.entityByMode || {};
       savedFilters.entityByMode.ho_va_ten = parentTimetable.filters.ho_va_ten[0];
@@ -334,9 +323,8 @@ async function loadFilters() {
   if (buoiEl) {
     fillSelect(buoiEl, state.filters.buoi, "Cả ngày");
   }
-  state.day = state.filters.thu.includes(urlParams.get("day"))
-    ? urlParams.get("day") : state.filters.thu.includes(savedFilters.day)
-      ? savedFilters.day : defaultDay();
+  state.day = state.filters.thu.includes(savedFilters.day)
+    ? savedFilters.day : defaultDay();
 
   updateEntitySelect();
   const entityEl = $("entity");
@@ -346,12 +334,7 @@ async function loadFilters() {
     return;
   }
 
-  const sharedEntity = urlParams.get(state.mode);
-  const savedEntity = sharedEntity ?? savedFilters.entityByMode?.[state.mode] ?? "";
-  if (sharedEntity !== null) {
-    savedFilters.entityByMode = savedFilters.entityByMode || {};
-    savedFilters.entityByMode[state.mode] = sharedEntity;
-  }
+  const savedEntity = savedFilters.entityByMode?.[state.mode] ?? "";
   const entityValues = state.filters[state.mode] || [];
   if (entityEl.tagName === "INPUT" || entityValues.includes(savedEntity)) {
     entityEl.value = savedEntity;
@@ -376,7 +359,6 @@ function selectedEntity() {
   const entityEl = $("entity");
   if (state.filters) return (entityEl?.value.trim() || "").trim();
   return (entityEl?.value.trim()
-    || sharedParams.get(state.mode)
     || savedFilters.entityByMode?.[state.mode]
     || "").trim();
 }
@@ -393,45 +375,22 @@ function lessonsQueryParams(entity = selectedEntity()) {
 }
 
 function updateCalendarLink(entity = selectedEntity()) {
-  const link = $("share-link");
-  if (!link || !entity) return;
-  const params = new URLSearchParams({
-    mode: state.mode,
-    [state.mode]: entity,
-  });
-  link.href = `/api/calendar/afternoon.ics?${params}`;
-}
-
-function isStandalonePwa() {
-  return window.matchMedia?.("(display-mode: standalone)").matches
-    || window.navigator.standalone === true;
-}
-
-function canShareCalendarFile() {
-  if (typeof navigator.share !== "function"
-    || typeof navigator.canShare !== "function"
-    || typeof File === "undefined") return false;
-  return navigator.canShare({
-    files: [new File([], "thoi-khoa-bieu-buoi-chieu.ics", { type: "text/calendar" })],
-  });
-}
-
-async function shareCalendarFile(url) {
-  try {
-    const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
-    if (!response.ok) {
-      const message = (await response.text()).trim();
-      throw new Error(message || "Không thể tải tệp lịch.");
-    }
-    const blob = await response.blob();
-    const file = new File([blob], "thoi-khoa-bieu-buoi-chieu.ics", { type: "text/calendar" });
-    await navigator.share({ files: [file], title: "Lịch học buổi chiều" });
-  } catch (error) {
-    if (error?.name === "AbortError") return;
-    showFlash(error instanceof TypeError
-      ? "Không thể tải hoặc chia sẻ tệp lịch. Vui lòng thử lại."
-      : `Không thể mở tệp lịch: ${error.message}`, true);
+  const link = $("calendar-link");
+  if (!link) return;
+  delete link.dataset.calendarEntity;
+  const registeredName = state.mode === "ho_va_ten"
+    ? state.parentStudents.find((student) => student.ho_va_ten === entity)?.ho_va_ten
+    : "";
+  if (!state.parentAuthenticated || state.mode !== "ho_va_ten" || !registeredName) {
+    link.setAttribute("aria-disabled", "true");
+    link.title = !state.parentAuthenticated
+      ? "Đăng nhập để tạo lịch theo học sinh"
+      : "Chọn học sinh đã đăng ký để tạo lịch";
+    return;
   }
+  link.dataset.calendarEntity = registeredName;
+  link.removeAttribute("aria-disabled");
+  link.title = `Tạo lịch học buổi chiều của ${registeredName}`;
 }
 
 function readCachedLessons(params) {
@@ -474,7 +433,7 @@ function updateEntitySelect() {
   control.setAttribute("aria-label", MODE_LABEL[state.mode]);
 
   const values = state.filters?.[state.mode] || [];
-  const current = sharedParams.get(state.mode) || savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
+  const current = savedFilters.entityByMode?.[state.mode] || $("entity")?.value || "";
   const defaultValue = values.includes(current) ? current : (current && !values.length ? current : "");
 
   if (!savedFilters.entityByMode) savedFilters.entityByMode = {};
@@ -827,7 +786,7 @@ if (entityControl) {
   entityControl.addEventListener("change", loadLessons);
   entityControl.addEventListener("input", (e) => {
     if (e.target.id !== "entity") return;
-    updateCalendarLink();
+    updateCalendarLink(e.target.value.trim());
     clearTimeout(e.target._t);
     e.target._t = setTimeout(loadLessons, 220);
   });
@@ -880,21 +839,64 @@ function visibleLessons() {
     : state.lessons;
 }
 
-const shareLinkBtn = $("share-link");
-if (shareLinkBtn) {
-  shareLinkBtn.addEventListener("click", (event) => {
+const calendarLink = $("calendar-link");
+if (calendarLink) {
+  calendarLink.addEventListener("click", async (event) => {
+    event.preventDefault();
     saveFilters();
     const entity = selectedEntity();
-    if (!entity) {
+    if (!state.parentAuthenticated) {
       event.preventDefault();
-      showFlash(`Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} trước khi thêm lịch.`, true);
+      showFlash("Vui lòng đăng nhập tài khoản phụ huynh trước khi tạo lịch.", true);
       return;
     }
-
-    updateCalendarLink(entity);
-    if (isStandalonePwa() && canShareCalendarFile()) {
+    if (state.mode !== "ho_va_ten") {
       event.preventDefault();
-      void shareCalendarFile(shareLinkBtn.href);
+      showFlash("Hãy chọn chế độ Học sinh và tên học sinh đã đăng ký để tạo lịch.", true);
+      return;
+    }
+    const registeredName = state.parentStudents.find((student) => student.ho_va_ten === entity)?.ho_va_ten;
+    if (!registeredName) {
+      event.preventDefault();
+      showFlash("Chỉ có thể tạo lịch bằng tên học sinh đã đăng ký trong tài khoản.", true);
+      return;
+    }
+    if (!entity) {
+      event.preventDefault();
+      showFlash(`Vui lòng chọn ${MODE_LABEL[state.mode].toLowerCase()} trước khi tạo lịch.`, true);
+      return;
+    }
+    updateCalendarLink(registeredName);
+    const params = new URLSearchParams({
+      mode: "ho_va_ten",
+      ho_va_ten: registeredName,
+    });
+    calendarLink.disabled = true;
+    calendarLink.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(`/api/calendar/afternoon.ics?${params}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error((await response.text()).trim()
+          || "Không thể tạo lịch học.");
+      }
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = "thoi-khoa-bieu-buoi-chieu.ics";
+      document.body.append(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      URL.revokeObjectURL(downloadUrl);
+      showFlash(`Đã tải lịch buổi chiều của ${registeredName}.`);
+    } catch (error) {
+      showFlash(error.message, true);
+    } finally {
+      calendarLink.disabled = false;
+      calendarLink.removeAttribute("aria-busy");
     }
   });
 }
