@@ -25,6 +25,7 @@
   <link rel="modulepreload" href="/js/app.js?v=__ASSET_VERSION__" />
   <link rel="modulepreload" href="/js/utils.js?v=__ASSET_VERSION__" />
   <link rel="modulepreload" href="/js/timetable-view.js?v=__ASSET_VERSION__" />
+  <link rel="modulepreload" href="/js/exam-schedule.js?v=__ASSET_VERSION__" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
@@ -124,6 +125,14 @@
       </div>
     </section>
   </div>
+  <details class="exam-schedule">
+    <summary>
+      <span>Lịch kiểm tra cuối học kỳ I · Năm học 2026–2027</span>
+      <strong>Dự thảo</strong>
+    </summary>
+    <p class="exam-schedule-note">Lịch kiểm tra theo dự thảo của trường; vui lòng theo dõi thông báo chính thức để cập nhật nếu có điều chỉnh.</p>
+    <div class="exam-grade-view" data-exam-grade-view></div>
+  </details>
   <main id="main-content">
     <div class="legend" id="legend"></div>
     <h2 class="print-heading" id="print-heading"></h2>
@@ -206,6 +215,7 @@
     }
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+  <script type="module" src="/js/exam-schedule.js?v=__ASSET_VERSION__"></script>
   <script type="module" src="/js/app.js?v=__ASSET_VERSION__"></script>
 </body>
 </html>
